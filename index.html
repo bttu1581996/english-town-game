@@ -1078,7 +1078,9 @@ function reviewCards(ws,sess,newCount,title,back){const N=sess.length;let i=0,fl
   bindClose(panel);bindCardTools(w,flip);if(!flip)setTimeout(()=>speak(w.w),150);panel.querySelector('#card').onclick=()=>{sfx.tick();flip=!flip;show()};panel.querySelector('#next').onclick=()=>{sfx.click();if(i===N-1)quiz(ws,sess,newCount,title,back);else{i++;flip=false;show()}}};show()}
 
 /* ---- SPEAKING ROOM (live voice, peer-to-peer via PeerJS) ---- */
-const SPK={};
+let SPK={};
+// one id per page load: if the same player joins again with a new connection, the old copy is removed
+const SPK_PID=Math.random().toString(36).slice(2,10);
 /* NETWORK CONFIG - change these when you deploy for everyone.
    host/port/path/secure: your own PeerJS server (leave {} to use the free public PeerJS cloud, fine for testing only).
    TURN: add a TURN server to ICE so players behind strict Wi-Fi/4G can still connect, e.g.
@@ -1099,8 +1101,8 @@ function openSpeaking(){
 }
 function spkStatus(t){SPK.status=t;const el=$('#spkStat');if(el)el.textContent=t}
 async function spkJoin(code,name){
-  const S=SPK;Object.keys(S).forEach(k=>delete S[k]);
-  Object.assign(S,{code,name,calls:{},audios:{},ans:{},members:new Map(),conns:new Map(),left:false,hostId:'etown-spk-'+code,micOn:false});
+  if(SPK.me&&!SPK.left)spkLeave();
+  const S=SPK={code,name,calls:{},audios:{},ans:{},members:new Map(),conns:new Map(),gone:new Set(),left:false,hostId:'etown-spk-'+code,micOn:false};
   spkRender();spkStatus('Connecting...');
   try{await loadPeer()}catch(e){spkFail();return}
   try{S.ac=new(window.AudioContext||window.webkitAudioContext)();S.dest=S.ac.createMediaStreamDestination();S.ac.resume()}catch(e){}
@@ -1109,9 +1111,10 @@ async function spkJoin(code,name){
   if(S.left)return;
   if(S.mic)S.ans.me=spkAnalyser(S.mic);
   const me=S.me=mkPeer();
-  me.on('open',id=>{S.id=id;S.members.set(id,{name});spkRender();spkStatus('Looking for the room...');spkConnect()});
-  me.on('call',call=>{call.answer(S.out);spkWire(call,(call.metadata&&call.metadata.name)||'Guest')});
-  me.on('error',e=>{if(e.type==='peer-unavailable'){spkRetry()}else if(NETERR.includes(e.type))spkFail()});
+  me.on('open',id=>{if(S.left)return;S.id=id;S.members.set(id,{name,pid:SPK_PID});spkRender();spkStatus('Looking for the room...');spkConnect()});
+  me.on('call',call=>{if(S.left||S.gone.has(call.peer)){try{call.close()}catch(e){}return}call.answer(S.out);spkWire(call,(call.metadata&&call.metadata.name)||'Guest')});
+  me.on('error',e=>{if(S.left)return;if(e.type==='peer-unavailable'){const m=/peer\s+(\S+)\s*$/.exec(e.message||''),gid=m&&m[1];
+    if(gid&&gid!==S.hostId){if(S.isHost)spkGone(gid);else{S.gone.add(gid);if(S.members.has(gid)){S.members.delete(gid);spkDrop(gid);spkRender()}}}else spkRetry()}else if(NETERR.includes(e.type))spkFail()});
   S.timer=setInterval(spkTick,140);
   spkStatus(S.noMic?'Listen-only (no microphone). Connecting...':'Connecting...');
 }
@@ -1127,9 +1130,12 @@ function spkDead(c){const pc=c&&c.peerConnection;if(!pc)return false;const s=pc.
   c._dt=0;return false}
 function spkWatch(){const S=SPK;if(S.left)return;let ch=false;
   for(const id in S.calls)if(spkDead(S.calls[id])){spkDrop(id);S.members.delete(id);ch=true}
-  if(S.isHost)for(const [id,c] of S.conns)if(spkDead(c)){S.conns.delete(id);S.members.delete(id);spkDrop(id);spkBcast({t:'leave',id});try{c.close()}catch(e){}ch=true}
+  if(S.isHost)for(const [id,c] of S.conns)if(spkDead(c)){spkGone(id,true);ch=true}
   if(S.hc&&spkDead(S.hc)){const c=S.hc;S.hc=null;try{c.close()}catch(e){}spkRetry()}
   if(ch){spkHostStatus();spkRender()}}
+// host only: remove a player from the room and tell everyone
+function spkGone(id,quiet){const S=SPK;if(!id||id===S.id)return;S.gone.add(id);const c=S.conns.get(id);S.conns.delete(id);S.members.delete(id);spkDrop(id);spkBcast({t:'leave',id});try{c&&c.close()}catch(e){}
+  if(!quiet){spkHostStatus();spkRender()}}
 function spkHostStatus(){const S=SPK;if(S.isHost&&!S.retrying)spkStatus(S.members.size>1?'In the room. You are the host.':'You opened this room. Waiting for friends...')}
 function spkTick(){const S=SPK;if(S.left)return;S.tk=(S.tk||0)+1;if(S.tk%7===0)spkWatch();for(const [id] of S.members){const el=document.querySelector('[data-m="'+id+'"]');if(!el)continue;const lv=spkLevel(id===S.id?(S.micOn?S.ans.me:null):S.ans[id]);el.classList.toggle('live',lv>.06)}}
 function spkRetry(){const S=SPK;if(S.left||S.retrying)return;S.retrying=true;spkStatus('Room host left. Reconnecting...');setTimeout(()=>{S.retrying=false;if(!S.left)spkConnect(true)},900+Math.random()*2200)}
@@ -1140,10 +1146,14 @@ function spkConnect(forceHost){
     if(S.left){sig.destroy();return}
     S.sig=sig;S.isHost=true;spkHostStatus();
     sig.on('connection',conn=>{
-      conn.on('data',d=>{if(!d||d.t!=='hi')return;
-        conn.send({t:'peers',list:[...S.members].filter(([i])=>i!==d.id).map(([id,m])=>({id,name:m.name}))});
-        S.members.set(d.id,{name:d.name});S.conns.set(d.id,conn);conn._mid=d.id;spkBcast({t:'join',id:d.id,name:d.name},d.id);spkHostStatus();spkRender()});
-      conn.on('close',()=>{const id=conn._mid;if(!id||S.conns.get(id)!==conn)return;S.conns.delete(id);S.members.delete(id);spkDrop(id);spkBcast({t:'leave',id});spkHostStatus();spkRender()})});
+      conn.on('data',d=>{if(!d||S.left)return;
+        if(d.t==='bye'){if(S.conns.get(conn._mid)===conn)spkGone(conn._mid);return}
+        if(d.t!=='hi')return;
+        // the same player came back with a new connection: drop the old copy first
+        if(d.pid)for(const [oid,m] of [...S.members])if(oid!==d.id&&m.pid===d.pid)spkGone(oid,true);
+        conn.send({t:'peers',list:[...S.members].filter(([i])=>i!==d.id).map(([id,m])=>({id,name:m.name,pid:m.pid}))});
+        S.members.set(d.id,{name:d.name,pid:d.pid});S.conns.set(d.id,conn);conn._mid=d.id;spkBcast({t:'join',id:d.id,name:d.name,pid:d.pid},d.id);spkHostStatus();spkRender()});
+      conn.on('close',()=>{const id=conn._mid;if(!id||S.conns.get(id)!==conn)return;spkGone(id)})});
   });
   sig.on('error',e=>{
     if(e.type==='unavailable-id'){sig.destroy();spkMember()}
@@ -1153,11 +1163,12 @@ function spkBcast(m,except){for(const [id,c] of SPK.conns)if(id!==except&&c.open
 function spkMember(){
   const S=SPK;if(S.left)return;
   const conn=S.me.connect(S.hostId,{reliable:true});
-  conn.on('open',()=>{S.hc=conn;conn.send({t:'hi',id:S.id,name:S.name});spkStatus('In the room')});
-  conn.on('data',d=>{if(!d)return;
-    if(d.t==='peers')d.list.forEach(m=>{S.members.set(m.id,{name:m.name});spkCall(m.id,m.name)});
-    else if(d.t==='join')S.members.set(d.id,{name:d.name});
-    else if(d.t==='leave'){S.members.delete(d.id);spkDrop(d.id)}
+  conn.on('open',()=>{S.hc=conn;conn.send({t:'hi',id:S.id,name:S.name,pid:SPK_PID});spkStatus('In the room')});
+  conn.on('data',d=>{if(!d||S.left)return;
+    if(d.t==='peers')d.list.forEach(m=>{S.members.set(m.id,{name:m.name,pid:m.pid});spkCall(m.id,m.name)});
+    else if(d.t==='join'){if(d.pid)for(const [oid,m] of [...S.members])if(oid!==d.id&&oid!==S.id&&m.pid===d.pid){S.gone.add(oid);S.members.delete(oid);spkDrop(oid)}
+      S.members.set(d.id,{name:d.name,pid:d.pid})}
+    else if(d.t==='leave'){S.gone.add(d.id);S.members.delete(d.id);spkDrop(d.id)}
     spkRender()});
   conn.on('close',()=>{if(S.hc&&S.hc!==conn)return;S.hc=null;spkRetry()});
 }
@@ -1181,14 +1192,18 @@ function spkRender(){
     p.querySelector('.x').onclick=()=>{sfx.click();spkLeave()};
     p.querySelector('#spkMic').onclick=()=>{if(!S.mic){toast('Microphone not allowed',1800);return}S.micOn=!S.micOn;S.mic.getAudioTracks()[0].enabled=S.micOn;sfx.click();spkRender()}});
 }
-function spkLeave(){
-  const S=SPK;S.left=true;clearInterval(S.timer);
-  try{for(const id in S.calls)S.calls[id].close()}catch(e){}
+function spkLeave(now){
+  const S=SPK;if(S.left){closeModal();return}S.left=true;clearInterval(S.timer);
+  // tell the others first, so they remove us at once (no "ghost" player if we join again quickly)
+  try{if(S.isHost){if(S.id)spkBcast({t:'leave',id:S.id})}else if(S.hc&&S.hc.open)S.hc.send({t:'bye'})}catch(e){}
   for(const id in S.audios)S.audios[id].srcObject=null;
   try{S.mic&&S.mic.getTracks().forEach(t=>t.stop())}catch(e){}
-  try{S.sig&&S.sig.destroy()}catch(e){}try{S.me&&S.me.destroy()}catch(e){}try{S.ac&&S.ac.close()}catch(e){}
+  const end=()=>{try{for(const id in S.calls)S.calls[id].close()}catch(e){}try{S.sig&&S.sig.destroy()}catch(e){}try{S.me&&S.me.destroy()}catch(e){}try{S.ac&&S.ac.close()}catch(e){}};
+  if(now)end();else setTimeout(end,400);
   closeModal();
 }
+// closing or reloading the tab also leaves the room properly
+addEventListener('pagehide',()=>{if(SPK.me&&!SPK.left)spkLeave(true)});
 
 /* ================= EVENTS, ICONS, FOOD ================= */
 function EVENT(){const d=new Date(),m=d.getMonth()+1,day=d.getDate();if(m===12||(m===1&&day<=6))return 'xmas';if((m===10&&day>=15)||(m===11&&day<=2))return 'halloween';return 'everyday'}
