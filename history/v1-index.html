@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d1a17">
+<title>English Town</title>
+<meta name="claude:search" content="A pixel-art English speaking game for mobile browsers. Walk around a retro town with an on-screen joystick, study flash cards by CEFR level to earn coins, buy hats and glasses at a market shop, and play a 90s grocery store role-play as staff or customer with dialogue choices. Similar to a cozy top-down RPG or language-learning life sim.">
+
+<style>
+@font-face{font-family:'PS2P';src:url(https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5/files/press-start-2p-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'VT';src:url(https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/files/vt323-latin-400-normal.woff2) format('woff2');font-display:swap}
+:root{--ink:#2a1d1a;--cream:#f4e9cf;--paper:#fbf4e2;--teal:#2f7f7a;--red:#c8483a;--mustard:#e2b13c;--navy:#28344f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1a17;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:'VT',ui-monospace,monospace;color:var(--ink)}
+button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+.px{font-family:'PS2P',ui-monospace,monospace;letter-spacing:.5px}
+.hidden{display:none!important}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+.hud-l,.hud-r{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 9px;font-family:'PS2P',monospace;font-size:11px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip.pulse{animation:pulse .45s steps(3)}
+@keyframes pulse{50%{transform:scale(1.25)}}
+#roleChip{background:#ffd84a}
+.coin{display:inline-block;width:12px;height:12px;flex:none;background:#f2c230;border:2px solid #9a6a10;border-radius:50%;box-shadow:inset -2px -2px 0 #d89a18;vertical-align:-1px}
+#mission{position:fixed;top:calc(50px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;background:var(--navy);color:var(--cream);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:6px 12px 7px;text-align:center;width:max-content;max-width:min(94vw,560px)}
+#mission .ml{font-size:9px;color:#ffd84a;margin-bottom:4px}
+#mText{font-size:19px;line-height:1}
+#mHint{font-size:16px;color:#9fc4d6;line-height:1;margin-top:2px}
+#actionBtn{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;background:var(--red);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);color:#fff;font:11px 'PS2P',monospace;display:flex;align-items:center;justify-content:center;text-align:center;z-index:6;cursor:pointer;text-shadow:2px 2px 0 var(--ink)}
+#actionBtn.soon{background:#8a8276}
+#actionBtn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+#joy{position:fixed;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.55);pointer-events:none;z-index:4}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,236,170,.9);border:3px solid var(--ink)}
+#hint{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:9px;line-height:1.6;color:var(--cream);background:rgba(42,29,26,.85);padding:8px 10px;border:2px solid var(--cream);z-index:4;pointer-events:none;text-align:center;white-space:nowrap}
+#toast{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;background:var(--cream);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 14px;font-size:22px;line-height:1;max-width:86vw;text-align:center;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(20,15,10,.62);display:flex;align-items:center;justify-content:center;z-index:20;padding:12px}
+.panel{background:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);width:min(94vw,460px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:14px 14px 16px;touch-action:pan-y;font-size:20px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ph h2{margin:0;font-size:14px;line-height:1.3}
+.x{font:12px 'PS2P',monospace;background:var(--red);color:#fff;border:3px solid var(--ink);width:36px;height:36px;flex:none;box-shadow:2px 2px 0 var(--ink);cursor:pointer}
+.sub{margin:4px 0 10px;line-height:1.05;color:#5a4a3a}
+.btn{font:11px 'PS2P',monospace;background:var(--mustard);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:11px 12px;cursor:pointer}
+.btn.alt{background:var(--cream)}.btn.teal{background:#7fd0c4}
+.btn:active,.row:active,.item:active,.opt:active,.x:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:24px 'VT',monospace;background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 12px;margin-bottom:10px;cursor:pointer;color:var(--ink);text-align:left}
+.row .cnt{font:9px 'PS2P',monospace;color:var(--teal);white-space:nowrap}
+.card{position:relative;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);min-height:190px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;background-image:repeating-linear-gradient(transparent 0 23px,#e6eef6 23px 24px)}
+.card.flip{animation:flip .24s steps(4)}
+@keyframes flip{50%{transform:scaleX(0)}}
+.card.back{background-color:#fff7e0}
+.word{font-size:42px;line-height:1}
+.pos{font:9px 'PS2P',monospace;color:var(--red);margin-top:10px}
+.def{font-size:26px;line-height:1.05}
+.ex{font-size:22px;color:var(--teal);margin-top:12px;line-height:1.05}
+.tap{position:absolute;bottom:6px;right:8px;font:8px 'PS2P',monospace;color:#a2927f}
+.speak{position:absolute;top:8px;right:8px;font:9px 'PS2P',monospace;background:var(--cream);border:2px solid var(--ink);padding:6px;cursor:pointer}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 2px}
+.dots i{width:12px;height:12px;border:2px solid var(--ink);background:var(--cream)}.dots i.on{background:var(--teal)}
+.qdef{font-size:25px;background:#fff;border:3px solid var(--ink);padding:12px;margin:6px 0 12px;line-height:1.05}
+.opt{display:block;width:100%;font:24px 'VT',monospace;background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px;margin-bottom:8px;cursor:pointer;color:var(--ink);text-align:center}
+.opt.ok{background:#8fdc8a}.opt.no{background:#f08a80}
+.shop-top{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.shop-top canvas{width:80px;height:85px;image-rendering:pixelated;background:#e9dcbc;border:3px solid var(--ink);flex:none}
+.coinline{font-size:13px;display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.item{background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:19px 'VT',monospace;color:var(--ink);line-height:1}
+.item canvas{width:48px;height:48px;image-rendering:pixelated;background:#e9dcbc;border:2px solid var(--ink)}
+.item b{font:9px 'PS2P',monospace;display:flex;gap:4px;align-items:center;font-weight:normal}
+.item.on{background:#bfe8c4}.item.own b{color:var(--teal)}
+.item.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+h3{font-size:10px;margin:14px 0 8px}
+.lvbig{font-size:52px;text-align:center;margin:10px 0 6px}
+.lvband{text-align:center;font-size:11px;color:var(--teal);line-height:1.4}
+.lvrow{display:flex;gap:10px;align-items:center;margin:16px 0}
+.lvrow button{width:46px;height:46px;font:16px 'PS2P',monospace;background:var(--cream);border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;flex:none}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:16px;background:var(--cream);border:3px solid var(--ink);margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:32px;background:var(--red);border:3px solid var(--ink);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:28px;background:var(--red);border:3px solid var(--ink);border-radius:0}
+.bands{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.bands span{font:9px 'PS2P',monospace;text-align:center;padding:7px 0;border:2px solid var(--ink);background:var(--cream)}
+.bands span.on{background:var(--mustard)}
+.soon{font-size:16px;text-align:center;color:var(--red);margin:18px 0 10px;line-height:1.4}
+.big{font-size:15px;text-align:center;display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0}
+.stars{text-align:center;font-size:44px;color:#e2b13c;letter-spacing:6px;text-shadow:3px 3px 0 var(--ink);line-height:1}
+#dialog{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(96vw,640px);z-index:15;background:var(--navy);color:var(--cream);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:10px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;touch-action:pan-y}
+.dl-top{display:flex;gap:10px;align-items:flex-start}
+#dlPortrait{width:64px;height:64px;image-rendering:pixelated;background:#e9dcbc;border:3px solid var(--ink);flex:none}
+#dlName{font-size:9px;color:#ffd84a;margin:2px 0 6px}
+#dlText{font-size:24px;line-height:1.02;min-height:44px}
+#dlText .you{color:#9fd8ff}
+#dlFb{margin-top:8px;font-size:21px;padding:6px 8px;border:2px solid var(--ink);line-height:1.02}
+#dlFb.g{background:#2f6f4a}#dlFb.w{background:#806a1e}#dlFb.f{background:#7a2e2e}
+#dlOpts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#dlOpts .opt{margin:0;font-size:22px;text-align:left;padding:6px 10px;line-height:1.02}
+#dlOpts .opt.next{text-align:center;background:var(--mustard);font:11px 'PS2P',monospace;padding:10px}
+#splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#1d1a17}
+.sp-half{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;transition:filter .08s;min-height:0}
+.sp-half canvas{height:min(24vh,150px);width:auto;aspect-ratio:32/36;image-rendering:pixelated}
+.sp-half.top{background:repeating-linear-gradient(135deg,#c8483a 0 18px,#b63f33 18px 36px)}
+.sp-half.bot{background:repeating-linear-gradient(135deg,#2f7f7a 0 18px,#296f6b 18px 36px)}
+.sp-name{font-size:18px;color:#fff;text-shadow:3px 3px 0 var(--ink)}
+.sp-sub{font-size:22px;color:#fff;margin-top:8px;text-shadow:2px 2px 0 var(--ink)}
+.sp-half.lit{filter:brightness(1.25);box-shadow:inset 0 0 0 7px #ffd84a}
+.sp-half.dim{filter:grayscale(.85) brightness(.45)}
+.sp-half.chosen{animation:blink .22s steps(2) 5;box-shadow:inset 0 0 0 7px #ffd84a}
+@keyframes blink{50%{filter:brightness(1.8)}}
+.sp-mid{background:var(--ink);color:var(--cream);text-align:center;padding:12px 8px;font-size:12px}
+#spResult{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffd84a;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px 16px;font-size:14px;text-align:center;line-height:1.5;white-space:nowrap}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#crt{position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(40,12,0,.45) 100%)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="crt" class="hidden"></div>
+<div id="hud">
+  <div class="hud-l"><div class="chip" id="coinChip"><span class="coin"></span><span id="coins">0</span></div><div class="chip hidden" id="roleChip"></div></div>
+  <div class="hud-r"><div class="chip" id="lvl">LV 15</div></div>
+</div>
+<div id="mission" class="hidden"><div class="ml px">MISSION</div><div id="mText"></div><div id="mHint"></div></div>
+<div id="joy" class="hidden"><div id="knob"></div></div>
+<div id="hint" class="px">DRAG ANYWHERE TO MOVE<br>WALK TO A DOOR, THEN TAP THE BUTTON</div>
+<button id="actionBtn" class="hidden"></button>
+<div id="toast"></div>
+<div id="modal" class="overlay hidden"><div class="panel" id="panel"></div></div>
+<div id="dialog" class="hidden">
+  <div class="dl-top"><canvas id="dlPortrait" width="28" height="28"></canvas><div style="flex:1"><div id="dlName" class="px"></div><div id="dlText"></div></div></div>
+  <div id="dlFb" class="hidden"></div>
+  <div id="dlOpts"></div>
+</div>
+<div id="splash" class="hidden">
+  <div class="sp-half top" id="spTop"><canvas width="32" height="36"></canvas><div><div class="sp-name px">STAFF</div><div class="sp-sub">Sell RED BULL</div></div></div>
+  <div class="sp-mid px">WHO ARE YOU TODAY?</div>
+  <div class="sp-half bot" id="spBot"><canvas width="32" height="36"></canvas><div><div class="sp-name px">CUSTOMER</div><div class="sp-sub">Buy a MONSTER</div></div></div>
+  <div id="spResult" class="px hidden"></div>
+</div>
+<div id="fade"></div>
+
+<script>
+'use strict';
+/* ================= BASICS ================= */
+const $=s=>document.querySelector(s);
+const cv=$('#game'),ctx=cv.getContext('2d');
+let VW=320,VH=180,SCALE=3,T=0;
+const INK='#2a1d1a';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function fr(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function boxC(c,x,y,w,h,col){fr(c,x-1,y-1,w+2,h+2,INK);fr(c,x,y,w,h,col)}
+function shade(h,a){const n=parseInt(h.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return '#'+((1<<24)|(f(n>>16)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).slice(1)}
+function ell(c,cx,cy,rx,ry,col){c.fillStyle=col;rx=Math.round(rx);ry=Math.round(ry);for(let dy=-ry;dy<=ry;dy++){const hw=Math.round(rx*Math.sqrt(Math.max(0,1-(dy*dy)/(ry*ry))));c.fillRect(Math.round(cx-hw),Math.round(cy+dy),hw*2,1)}}
+function line(c,x0,y0,x1,y1,col){c.fillStyle=col;let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;for(let i=0;i<64;i++){c.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+
+/* 3x5 bitmap font */
+const GL={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','!':'010010010000010','.':'000000000000010','-':'000000111000000','?':'110001010000010',"'":'010010000000000','+':'000010111010000',':':'000010000010000','/':'001001010100100','&':'010101010101011'};
+function txt(c,s,x,y,col,sc=1){s=String(s).toUpperCase();c.fillStyle=col;let cx=x;for(const ch of s){const g=GL[ch];if(g)for(let i=0;i<15;i++)if(g[i]==='1')c.fillRect(cx+(i%3)*sc,y+Math.floor(i/3)*sc,sc,sc);cx+=4*sc}}
+const txtW=(s,sc=1)=>String(s).length*4*sc-sc;
+function txtC(c,s,cx,y,col,sc=1){txt(c,s,Math.round(cx-txtW(s,sc)/2),y,col,sc)}
+
+/* ================= SAVE ================= */
+const SAVE_KEY='englishTown.v1';
+let save={coins:30,level:15,learned:{},owned:[],eq:{hat:null,glasses:null,bag:null}};
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s){save=Object.assign(save,s);save.eq=Object.assign({hat:null,glasses:null,bag:null},s.eq||{})}}catch(e){}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+const BANDS=[['A1','Beginner',1,3],['A2','Elementary',4,6],['B1','Intermediate',7,10],['B2','Upper-Intermediate',11,14],['C1','Advanced',15,17],['C2','Proficient',18,20]];
+const bandOf=l=>BANDS.find(b=>l>=b[2]&&l<=b[3]);
+function hud(){$('#coins').textContent=save.coins;const b=bandOf(save.level);$('#lvl').textContent='LV '+save.level+' · '+b[0]}
+function addCoins(n){save.coins+=n;persist();hud();const c=$('#coinChip');c.classList.remove('pulse');void c.offsetWidth;c.classList.add('pulse')}
+
+/* ================= AUDIO ================= */
+let AC=null;
+function beep(f=660,d=.08,type='square',v=.05,when=0){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+when;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+const sfx={coin(){beep(988,.08);beep(1319,.16,'square',.05,.08)},click(){beep(520,.04,'square',.04)},tick(){beep(880,.03,'square',.03)},good(){beep(660,.08);beep(880,.12,'square',.05,.08)},bad(){beep(196,.2,'sawtooth',.04)},win(){[523,659,784,1047].forEach((f,i)=>beep(f,.13,'square',.05,i*.1))},honk(){beep(330,.12,'square',.04);beep(330,.12,'square',.04,.16)}};
+
+/* ================= CONTENT: VOCAB ================= */
+const VOCAB={
+A1:{
+"Food":["apple|noun|A round fruit with red, green or yellow skin.|I eat an apple every morning.","bread|noun|A food made from flour and water, baked in an oven.|Can you buy some bread on the way home?","milk|noun|The white drink that comes from cows.|She puts milk in her tea.","egg|noun|An oval thing laid by a chicken, which people cook and eat.|I have two eggs for breakfast.","rice|noun|Small white or brown grains that you cook and eat.|We eat rice with fish and vegetables.","water|noun|The clear liquid that falls as rain and that we drink.|Can I have a glass of water, please?","cheese|noun|A yellow or white food made from milk.|I love cheese on my pizza.","soup|noun|A hot liquid food made from vegetables or meat.|This tomato soup is very hot.","banana|noun|A long, curved fruit with yellow skin.|Monkeys like bananas.","hungry|adjective|Wanting or needing to eat.|I'm hungry. Let's have lunch!"],
+"Family":["mother|noun|A woman who has a child; your mum.|My mother is a nurse.","father|noun|A man who has a child; your dad.|My father cooks dinner on Sundays.","brother|noun|A boy or man who has the same parents as you.|My brother is ten years old.","sister|noun|A girl or woman who has the same parents as you.|I share a room with my sister.","baby|noun|A very young child.|The baby is sleeping.","grandmother|noun|The mother of your mother or father.|My grandmother tells great stories.","uncle|noun|The brother of your mother or father.|My uncle lives in Canada.","aunt|noun|The sister of your mother or father.|My aunt has three cats.","cousin|noun|The child of your aunt or uncle.|I play football with my cousin.","family|noun|A group of people related to each other, like parents and children.|There are five people in my family."],
+"Home":["bed|noun|A piece of furniture that you sleep on.|I go to bed at ten o'clock.","kitchen|noun|The room where you cook food.|Mum is making tea in the kitchen.","door|noun|The thing you open and close to go into a room or building.|Please close the door.","window|noun|An opening in a wall, with glass, that lets in light.|Open the window. It's hot!","table|noun|A piece of furniture with a flat top and legs.|The keys are on the table.","chair|noun|A seat for one person, with a back and four legs.|Sit on this chair, please.","sofa|noun|A long, soft seat for two or more people.|We watch TV on the sofa.","bathroom|noun|A room with a toilet and a bath or shower.|The bathroom is upstairs.","key|noun|A small piece of metal that opens a lock.|I can't find my house key.","lamp|noun|A thing that gives light, often on a table.|Turn on the lamp. It's dark."]},
+A2:{
+"Shopping":["price|noun|The amount of money you pay for something.|What's the price of this jacket?","cheap|adjective|Not costing much money.|These shoes were really cheap.","expensive|adjective|Costing a lot of money.|That restaurant is too expensive for me.","receipt|noun|A piece of paper that shows what you bought and paid.|Keep the receipt in case you want to return it.","cash|noun|Money in coins and notes, not a card.|Do you want to pay by card or in cash?","customer|noun|A person who buys things from a shop or business.|The shop was full of customers.","discount|noun|A reduction in the usual price.|Students get a 10% discount.","size|noun|How big or small something is.|Do you have this shirt in a bigger size?","try on|phrasal verb|To put on clothes to see if they fit or look good.|Can I try on these jeans?","queue|noun|A line of people waiting for something.|There was a long queue at the checkout."],
+"Travel":["ticket|noun|A paper or digital pass that lets you travel or enter a place.|I bought a train ticket online.","passport|noun|An official document you need to travel to other countries.|Don't forget your passport!","luggage|noun|The bags and suitcases you take on a trip.|My luggage is too heavy.","map|noun|A drawing of an area that shows roads, towns and places.|Let's check the map.","hotel|noun|A building where you pay to sleep and eat when travelling.|Our hotel is near the beach.","airport|noun|A place where planes take off and land.|We need to be at the airport by six.","delay|noun|A time when something happens later than planned.|There is a two-hour delay on our flight.","journey|noun|The act of travelling from one place to another.|The journey takes three hours by bus.","abroad|adverb|In or to a foreign country.|She wants to study abroad next year.","return|verb|To come or go back to a place.|We return home on Friday."],
+"Health":["headache|noun|A pain in your head.|I have a headache, so I'm going to lie down.","medicine|noun|Something you take to feel better when you are ill.|Take this medicine twice a day.","fever|noun|A high body temperature when you are ill.|The child has a fever.","cough|verb|To push air out of your throat with a sudden noise.|He coughed all night.","tired|adjective|Needing to rest or sleep.|I'm so tired after work.","healthy|adjective|Good for your body, or not ill.|Fruit and vegetables are healthy.","appointment|noun|An arranged time to see someone, like a doctor.|I have a dentist appointment at 3 p.m.","pharmacy|noun|A shop where you can buy medicine.|Is there a pharmacy near here?","injury|noun|Damage to a person's body, for example in an accident.|He has a knee injury.","rest|verb|To relax or sleep so you feel better.|You should rest for a few days."]},
+B1:{
+"Work":["colleague|noun|A person you work with.|My colleagues are very friendly.","salary|noun|Money you are paid for your job, usually every month.|She got a higher salary at her new job.","deadline|noun|The time or day by which something must be finished.|The deadline for the report is Friday.","interview|noun|A meeting where someone asks you questions to see if you are right for a job.|I have a job interview tomorrow.","manager|noun|A person who is in charge of a team or business.|Ask the manager if you can leave early.","experience|noun|Knowledge or skill you get from doing something.|Do you have any experience in sales?","promotion|noun|A move to a higher position at work.|He got a promotion after two years.","shift|noun|A period of time when a group of people work.|I'm working the night shift this week.","apply|verb|To formally ask for something, such as a job.|I applied for three jobs last month.","resign|verb|To officially leave your job.|She resigned to start her own business."],
+"Environment":["pollution|noun|Dirty or harmful substances in the air, water or land.|Air pollution is a big problem in the city.","recycle|verb|To treat used things so they can be used again.|We recycle bottles and paper.","climate|noun|The usual weather conditions in a place.|Thailand has a hot, humid climate.","plastic|noun|A light material made from chemicals, used for many products.|Try to use less plastic.","waste|noun|Things that are thrown away because they are not wanted.|The factory produces a lot of waste.","energy|noun|Power from sources like electricity, fuel or the sun.|Solar energy is clean and renewable.","protect|verb|To keep someone or something safe from harm.|We must protect the forests.","species|noun|A group of animals or plants of the same type.|Many species are in danger.","reduce|verb|To make something smaller or less.|We need to reduce our energy use.","flood|noun|A large amount of water covering land that is usually dry.|The flood damaged many homes."],
+"Feelings":["anxious|adjective|Worried and nervous.|I always feel anxious before exams.","proud|adjective|Pleased about something you or someone close to you did.|Her parents are very proud of her.","embarrassed|adjective|Feeling shy or ashamed in front of other people.|I was embarrassed when I forgot his name.","relieved|adjective|Happy because a worry or problem has gone.|I was relieved to hear she was safe.","disappointed|adjective|Sad because something was not as good as you hoped.|We were disappointed with the film.","confident|adjective|Sure about yourself and your abilities.|She's a confident speaker.","jealous|adjective|Unhappy because someone has something you want.|He was jealous of his brother's new bike.","grateful|adjective|Wanting to thank someone for something.|I'm grateful for your help.","upset|adjective|Unhappy or worried because something bad happened.|She was upset about the news.","calm|adjective|Peaceful and relaxed, not excited or angry.|Stay calm and listen."]},
+B2:{
+"Business":["negotiate|verb|To discuss something to reach an agreement.|We negotiated a better price with the supplier.","profit|noun|The money a business makes after paying its costs.|The company made a huge profit this year.","budget|noun|A plan of how much money you can spend.|We need to stay within budget.","launch|verb|To start or introduce a new product or service.|They will launch the new phone in May.","competitor|noun|A company or person trying to be more successful than another.|Our main competitor lowered its prices.","revenue|noun|The total income a business receives.|Online sales now make up half our revenue.","strategy|noun|A careful plan to achieve a goal.|We need a new marketing strategy.","invest|verb|To put money into something to make a profit later.|She invested her savings in property.","target|noun|A result you aim to achieve.|We hit our sales target last month.","brand|noun|A product name or identity created by a company.|It's one of the best-known brands in the world."],
+"Technology":["device|noun|A machine or tool made for a particular purpose.|Please switch off all electronic devices.","software|noun|Programs that run on a computer or phone.|You need to update the software.","update|verb|To make something more modern or add the newest information.|My phone updates automatically at night.","download|verb|To copy data from the internet to your device.|You can download the app for free.","password|noun|A secret word or code that lets you use a system.|Never share your password.","privacy|noun|The right to keep your personal life and information to yourself.|Some apps don't respect your privacy.","storage|noun|Space for keeping data or things.|My phone is running out of storage.","wireless|adjective|Working without wires.|The café has free wireless internet.","innovative|adjective|New, original and creative.|It's a very innovative design.","malfunction|verb|To fail to work correctly.|The machine malfunctioned during the test."],
+"Media":["headline|noun|The title of a news story, printed in large letters.|The scandal made headlines around the world.","biased|adjective|Unfairly supporting one side over another.|The report was biased against young people.","audience|noun|The people who watch or listen to something.|The show attracts a young audience.","broadcast|verb|To send out a programme on TV or radio.|The match will be broadcast live.","journalist|noun|A person who writes or reports the news.|The journalist interviewed the mayor.","influence|noun|The power to affect how people think or act.|Social media has a huge influence on teenagers.","controversial|adjective|Causing a lot of public disagreement.|The new law is highly controversial.","source|noun|The place where information comes from.|Always check your sources.","campaign|noun|A planned series of actions to achieve something.|They launched a campaign to save the park.","publicity|noun|Public attention given to someone or something.|The film got a lot of publicity."]},
+C1:{
+"Workplace":["delegate|verb|To give part of your work or responsibility to someone else.|A good manager knows how to delegate.","accountable|adjective|Responsible for something and expected to explain your actions.|Leaders must be held accountable for their decisions.","feasible|adjective|Possible and practical to do.|Is it feasible to finish by Friday?","streamline|verb|To make a process simpler and more efficient.|We streamlined the ordering process.","incentive|noun|Something that encourages you to do something.|Staff get a bonus as an incentive.","collaborate|verb|To work together with others on a task.|The two teams collaborated on the project.","prioritise|verb|To decide which tasks are most important and do them first.|You need to prioritise your workload.","benchmark|noun|A standard used to compare or measure things.|These results set a new benchmark for the industry.","consensus|noun|General agreement among a group.|The team finally reached a consensus.","leverage|verb|To use something you have to get the best possible result.|We can leverage our experience to win the contract."],
+"Health & Medicine":["diagnosis|noun|Identifying an illness by examining someone.|The doctor made a quick diagnosis.","chronic|adjective|Lasting for a long time or coming back again and again.|She suffers from chronic back pain.","symptom|noun|A sign that someone has an illness.|A high fever is a common symptom of flu.","recovery|noun|The process of getting better after an illness or injury.|He made a full recovery.","prescription|noun|A doctor's written instruction for medicine.|You need a prescription for these pills.","contagious|adjective|Able to spread from one person to another by contact.|The virus is highly contagious.","inflammation|noun|A red, swollen and painful area of the body.|The cream reduces inflammation.","sedentary|adjective|Involving a lot of sitting and little exercise.|A sedentary lifestyle can harm your health.","immune|adjective|Protected from a disease and unable to catch it.|Once you've had measles, you're immune.","outpatient|noun|A patient who gets treatment at a hospital without staying overnight.|She was treated as an outpatient."],
+"Persuasion":["compelling|adjective|So convincing or interesting that you must pay attention.|She made a compelling argument.","concede|verb|To admit, often unwillingly, that something is true.|He conceded that he had made a mistake.","persuade|verb|To make someone agree to do or believe something.|I persuaded her to try the new café.","counterargument|noun|An argument against another argument.|Think of a counterargument before the debate.","emphasise|verb|To give special importance to something.|He emphasised the need for safety.","plausible|adjective|Seeming reasonable or likely to be true.|Her excuse sounded plausible.","reluctant|adjective|Not willing to do something.|He was reluctant to try the new drink.","appeal|verb|To be attractive or interesting to someone.|The offer didn't appeal to me.","rebut|verb|To prove that a claim or argument is false.|She rebutted every point he made.","sway|verb|To influence someone's opinion or decision.|Nothing could sway him."]},
+C2:{
+"Academic":["ubiquitous|adjective|Seeming to be everywhere at the same time.|Smartphones are now ubiquitous.","ambiguous|adjective|Having more than one possible meaning.|The ending of the film is deliberately ambiguous.","paradigm|noun|A typical model or pattern of something.|The discovery led to a paradigm shift in physics.","meticulous|adjective|Very careful about every small detail.|She keeps meticulous records.","pragmatic|adjective|Dealing with problems in a sensible, practical way.|We need a pragmatic solution, not a perfect one.","ephemeral|adjective|Lasting for a very short time.|Fame on social media is often ephemeral.","scrutinise|verb|To examine something very carefully.|The committee scrutinised the budget.","tenuous|adjective|Very weak or slight.|The link between the two events is tenuous.","juxtapose|verb|To place things side by side to show a contrast.|The exhibition juxtaposes old and new photos.","idiosyncratic|adjective|Peculiar to one particular person; unusual.|He has an idiosyncratic style of writing."],
+"Idioms":["cut corners|idiom|To do something quickly and cheaply, ignoring rules or quality.|Don't cut corners on safety.","a blessing in disguise|idiom|Something that seems bad at first but turns out to be good.|Losing that job was a blessing in disguise.","beat around the bush|idiom|To avoid saying something directly.|Stop beating around the bush and tell me!","hit the nail on the head|idiom|To describe exactly what is causing a situation or problem.|You've hit the nail on the head.","on the fence|idiom|Unable or unwilling to decide.|I'm still on the fence about moving.","the last straw|idiom|The final problem that makes you lose patience.|His lateness was the last straw.","bite the bullet|idiom|To make yourself do something difficult or unpleasant.|I bit the bullet and called the bank.","a long shot|idiom|Something that is unlikely to succeed.|It's a long shot, but it's worth a try.","back to square one|idiom|Back to the beginning after a failed attempt.|The plan failed, so we're back to square one.","go the extra mile|idiom|To make more effort than is expected.|Our staff always go the extra mile."],
+"Character":["magnanimous|adjective|Generous and forgiving, especially towards a rival.|She was magnanimous in victory.","vindicated|adjective|Proved to be right after others doubted you.|He felt vindicated when the results came in.","nonchalant|adjective|Calm and relaxed, as if not worried or interested.|He gave a nonchalant shrug.","indignant|adjective|Angry because something seems unfair.|She was indignant at the accusation.","wistful|adjective|Sadly thinking about something you want or have lost.|He gave a wistful smile.","complacent|adjective|Too satisfied with yourself to try to improve.|We can't afford to become complacent.","resilient|adjective|Able to recover quickly from difficulties.|Children are often very resilient.","candid|adjective|Honest and direct, even when the truth is uncomfortable.|Thank you for your candid feedback.","disillusioned|adjective|Disappointed after discovering the truth about something.|Many voters feel disillusioned with politics.","tenacious|adjective|Determined and not willing to give up.|She's a tenacious negotiator."]}
+};
+
+/* ================= CONTENT: GROCERY DIALOGUES ================= */
+// option: [kind, text, feedback]  kind: g = good, w = weak (grammar/awkward), f = fail (rude / gave in)
+const CONVOS={staff:{basic:[
+{need:2,win:"Okay, I'll try a Red Bull!",lose:"No thanks. Bye.",turns:[
+ {npc:"Hi! Do you have Monster?",o:[["g","Sorry, we don't have Monster today. But Red Bull is really good!","Polite, and you offered Red Bull."],["w","Monster no have. Red Bull yes.","Grammar: say 'We don't have Monster.'"],["f","Sure, it's in the fridge. Take one.","You sold a Monster! Your job is to sell Red Bull."]]},
+ {npc:"Hmm... I really like Monster.",o:[["g","I understand. Red Bull gives you energy too, and it's very cold!","You listened, then gave a reason."],["w","Red Bull is more better.","Say 'better', not 'more better'."],["f","Then go to another shop.","Too rude. The customer is leaving."]]},
+ {npc:"How much is Red Bull?",o:[["g","It's only two dollars. Would you like one?","Clear price and a friendly question."],["w","It cost two dollar.","Say 'It costs two dollars.'"],["f","I don't know. Ask my boss.","Not helpful. The customer gave up."]]}]},
+{need:2,win:"Alright, one Red Bull, please.",lose:"Never mind. I'll go somewhere else.",turns:[
+ {npc:"Excuse me, where is the Monster?",o:[["g","Sorry, Monster is sold out. Can I show you Red Bull?","Polite and helpful."],["w","Monster is sell out.","Say 'sold out'."],["f","Not my problem.","Very rude!"]]},
+ {npc:"Is Red Bull good?",o:[["g","Yes! Lots of people drink it. It helps you stay awake.","A good reason to buy it."],["w","Yes, it help you.","Say 'it helps you'."],["f","No, it's terrible.","You can't sell it like that!"]]},
+ {npc:"Okay... is it cold?",o:[["g","Yes, it's very cold. Here you are!","Friendly and ready to sell."],["w","Yes, is cold.","Say 'Yes, it is cold.'"],["f","Buy a Monster at the other shop.","You sent the customer away."]]}]},
+{need:2,win:"Two for three dollars? Deal!",lose:"I'll just wait for Monster.",turns:[
+ {npc:"Hello! I want a Monster, please.",o:[["g","Hello! We don't have Monster, but Red Bull is on sale.","Polite, with a reason to buy."],["w","We not have Monster.","Say 'We don't have Monster.'"],["f","Sure, here's a Monster!","You sold a Monster! Your job is Red Bull."]]},
+ {npc:"On sale? How much?",o:[["g","Two cans for three dollars. It's a good deal!","Nice! Deals help sales."],["w","Two for three dollar. Very cheap price!","Say 'three dollars'."],["f","Why do you ask so many questions?","Rude! Customers can ask questions."]]},
+ {npc:"Hmm, is it strong?",o:[["g","Yes, it gives you lots of energy. Do you want to try it?","Great closing question."],["w","Yes, very strongly.","Use the adjective: 'very strong'."],["f","I don't care.","Very rude!"]]}]}
+],adv:[
+{need:2,win:"Fine, you've convinced me. One Red Bull.",lose:"Nah, I'll pass. Thanks anyway.",turns:[
+ {npc:"Hey, I'm looking for a Monster. Any left?",o:[["g","I'm afraid we're out of Monster, but may I recommend Red Bull? It's our best seller.","Polite and persuasive."],["w","We are run out of Monster.","Say 'We've run out of' or 'We're out of'."],["f","Check the fridge yourself, I'm busy.","Rude. The customer is annoyed."]]},
+ {npc:"Honestly, I'm not a big fan of Red Bull.",o:[["g","That's fair. A lot of customers say that, but they're usually surprised once they try it ice-cold.","You accepted their view, then persuaded."],["w","Even you don't like it, you should buy.","Use 'Even if...'. It also sounds pushy."],["f","Fine, I'll find you a Monster in the back.","You gave in! Your job is Red Bull."]]},
+ {npc:"So what makes it worth it?",o:[["g","It's lighter, it gives you a quick boost, and today it's 20% off.","Three clear reasons. Excellent!"],["w","It's more cheaper and more lighter.","Say 'cheaper and lighter'."],["f","Nothing really. It's just a drink.","You talked the customer out of it."]]}]},
+{need:2,win:"Half price for the second one? Okay, sold.",lose:"I'll wait for the delivery, thanks.",turns:[
+ {npc:"Do you happen to stock Monster Energy?",o:[["g","We usually do, but our delivery is late. In the meantime, Red Bull is a great alternative.","Honest, and you offered an alternative."],["w","Usually yes, but the delivery is lately.","'Late' is the adjective. 'Lately' means recently."],["f","Do I look like a Monster expert?","Sarcastic and rude."]]},
+ {npc:"I'd rather wait for the delivery, to be honest.",o:[["g","I understand, but it might not arrive until tomorrow. Why not grab a Red Bull for now?","A soft suggestion with 'Why not...?'"],["w","It will arrive maybe tomorrow, so you must buy Red Bull.","'Must' sounds like an order. Try 'Why not...?'"],["f","Okay, come back tomorrow then.","You gave up the sale."]]},
+ {npc:"Alright, convince me.",o:[["g","It's ice-cold, it fits in your pocket, and if you buy two, the second one is half price.","Strong reasons and a deal!"],["w","If you will buy two, the second is half price.","No 'will' after 'if': 'If you buy two...'"],["f","I can't. I don't like it either.","You talked the customer out of it."]]}]},
+{need:2,win:"On special? Then I'll take one.",lose:"I really need a Monster. Bye.",turns:[
+ {npc:"Hi, I need a Monster before my night shift.",o:[["g","A night shift? Then you'll want Red Bull. It's what all our night workers buy.","You connected it to their needs."],["w","For night shift, Red Bull is the most suitable for you than Monster.","Say 'more suitable than Monster'."],["f","Monster's in aisle two. Bye.","You sold a Monster! Your job is Red Bull."]]},
+ {npc:"Really? Is there much difference?",o:[["g","The taste is lighter, and many people find it easier to drink quickly.","Clear comparison."],["w","The taste is more light and easy to drinking.","Say 'lighter and easier to drink'."],["f","Not really. Buy whatever.","Not helpful at all."]]},
+ {npc:"Okay, but I'm on a tight budget.",o:[["g","No problem. It's on special this week, so you'll actually save money.","Great answer to their worry."],["w","Don't worry, is cheap this week.","Don't drop the subject: 'it's cheap'."],["f","Then maybe you shouldn't buy energy drinks.","Rude and judgmental."]]}]}
+]},
+customer:{basic:[
+{need:3,win:"Okay! We have one Monster in the back. Here you go!",lose:"Here's your Red Bull. Have a nice day!",turns:[
+ {npc:"Hello! Welcome. Can I help you?",o:[["g","Hi! I'm looking for a Monster, please.","Clear and polite."],["w","I want buy Monster.","Say 'I want to buy a Monster.'"],["f","Give me a drink. Fast.","Too rude!"]]},
+ {npc:"Oh, why not try Red Bull? It's very popular!",o:[["g","No, thank you. I really want a Monster.","Polite but firm. Perfect."],["w","No. Red Bull is not my like.","Say 'I don't like Red Bull.'"],["f","Okay, I'll take a Red Bull.","You gave in! Your mission is Monster."]]},
+ {npc:"Red Bull is on sale today...",o:[["g","That's nice, but I prefer Monster. Do you have any?","You stayed firm and asked again."],["w","I am prefer Monster.","Say 'I prefer Monster.'"],["f","Ugh, stop talking!","Too rude!"]]},
+ {npc:"Okay, okay! Let me check... That's two dollars.",o:[["g","Here you are. Thank you very much!","Polite ending."],["w","Thanks you!","Say 'Thank you' or 'Thanks'."],["f","Two dollars? Too expensive. Bye!","You walked away without your Monster!"]]}]},
+{need:3,win:"Alright! One Monster for you. Enjoy!",lose:"One Red Bull, coming up!",turns:[
+ {npc:"Hi there! What do you need today?",o:[["g","Do you have Monster energy drink?","A clear question."],["w","You have Monster?","Questions need 'do': 'Do you have Monster?'"],["f","None of your business.","Very rude!"]]},
+ {npc:"We have Red Bull! It's cold and tasty.",o:[["g","Sorry, I don't drink Red Bull. Is there any Monster?","Polite and firm."],["w","I no drink Red Bull.","Say 'I don't drink Red Bull.'"],["f","Hmm, okay, Red Bull is fine.","You gave in! Your mission is Monster."]]},
+ {npc:"Are you sure? Everybody loves Red Bull!",o:[["g","Yes, I'm sure. I just want a Monster, please.","Firm but friendly."],["w","Yes, I am sure about it Monster.","Just say 'I'm sure. I want a Monster.'"],["f","Maybe... okay, give me a Red Bull.","You gave in! Your mission is Monster."]]},
+ {npc:"Okay! I found one Monster. Anything else?",o:[["g","No, that's all. Thanks a lot!","Nice ending."],["w","No, that's all things.","Just say 'That's all.'"],["f","Yes. Be faster next time.","Rude. The cashier won't sell to you now."]]}]}
+],adv:[
+{need:3,win:"Fair enough! There's one in the back. Let me grab it.",lose:"Great choice! One Red Bull.",turns:[
+ {npc:"Evening! Anything I can help you find?",o:[["g","Yes, actually. I'm after a can of Monster. Do you have any in stock?","Natural and polite."],["w","Yes, I search Monster since ten minutes.","Say 'I've been looking for a Monster for ten minutes.'"],["f","Just point me to the drinks and leave me alone.","Rude!"]]},
+ {npc:"Have you considered Red Bull? It's flying off the shelves this week.",o:[["g","I appreciate the suggestion, but I'm really set on Monster.","Polite and firm."],["w","Thanks, but I'm not interesting in Red Bull.","'Interested' is how you feel. 'Interesting' describes things."],["f","Well, if it's that popular, I'll get a Red Bull.","You gave in! Your mission is Monster."]]},
+ {npc:"I could do you a deal: two Red Bulls for the price of one?",o:[["g","That's generous, but I'd rather pay full price for the one I actually like.","Excellent. Polite and firm."],["w","It's generous, but I rather to pay for Monster.","Say 'I'd rather pay', with no 'to'."],["f","Two for one? Fine, you win.","You gave in! Your mission is Monster."]]},
+ {npc:"Ha, alright. You know what you want. That'll be two fifty.",o:[["g","Thanks, I really appreciate it.","Gracious ending."],["w","Thanks, I'm appreciate it.","Say 'I appreciate it.'"],["f","Took you long enough.","Rude. The cashier changed their mind."]]}]},
+{need:3,win:"Ha, you're persuasive. One Monster, coming right up!",lose:"Smart move! Here's your Red Bull.",turns:[
+ {npc:"Hi! Are you looking for anything in particular?",o:[["g","I am, actually. Would you happen to have Monster Energy?","Very polite and natural."],["w","Yes, I'm looking a Monster.","'Look for': 'I'm looking for a Monster.'"],["f","Obviously. Why else would I be here?","Sarcastic and rude."]]},
+ {npc:"Hmm, between you and me, Red Bull tastes way better.",o:[["g","Maybe, but taste is personal. I'll stick with Monster, if that's okay.","Polite disagreement."],["w","Maybe, but I stick to Monster since years.","Say 'I've stuck with Monster for years.'"],["f","Really? Then I'll trust you and take a Red Bull.","You gave in! Your mission is Monster."]]},
+ {npc:"Our manager wants us to push Red Bull today, you know...",o:[["g","I totally get it, but I'm sure you can make an exception for one Monster.","Understanding but firm."],["w","I understand, but you must to sell me Monster.","No 'to' after 'must'. It's also too pushy."],["f","That's your problem, not mine.","Rude!"]]},
+ {npc:"Okay, okay. I'll make an exception. Anything else?",o:[["g","That's all, thanks so much. You've been really helpful.","Great ending."],["w","No, thanks, you are very helpfully.","'Helpful' is the adjective, not 'helpfully'."],["f","About time.","Rude. The cashier changed their mind."]]}]}
+]}};
+
+/* ================= CHARACTERS ================= */
+const SKINS=['#f7d7b5','#eebf94','#d39a6a','#a8704a','#7a4a2e','#5a3420'];
+const HAIRS=['#2b1d16','#4a2c1a','#7a4422','#c8923a','#e6c46a','#1b1b1b','#8a3a2a','#5a5a6a'];
+const SHIRTS=['#d8544a','#e0a03a','#5aa0d8','#7bb05a','#9a6ac8','#e07aa0','#3f8f8a','#f0e0c0','#4a6ab0','#c8c040'];
+const PANTS=['#3a4a6a','#4a3a2a','#2e2e3a','#5a6a8a','#6a5a3a'];
+const WIND=[['#3aa59a','#7b5bb5','#e8709a'],['#e8709a','#2d4fa8','#f0c23a'],['#7b5bb5','#3aa59a','#f0e0c0'],['#f0c23a','#c8483a','#2d4fa8'],['#2d4fa8','#e8709a','#9ad83a']];
+const NAMES=['Mike','Lisa','Tom','Anna','Ben','Kim','Joe','Mia','Sam','Lily','Max','Zoe','Dan','Amy','Leo','Eva','Jay','Nina','Ray','Ivy'];
+const CANS={rb:['#2d4fa8','#c8ccd2'],monster:['#1c1c1c','#7ee03a']};
+const BAGC={bag_red:'#d8443a',bag_yellow:'#f0c23a',bag_rocket:'#b8c0c8'};
+function randLook(){return {skin:pick(SKINS),hair:pick(HAIRS),style:ri(0,3),shirt:pick(SHIRTS),pants:pick(PANTS),shoes:'#3a2a20',outfit:'casual'}}
+function staffLook(){return Object.assign(randLook(),{outfit:'staff',vest:'#c8483a',pants:'#2e2e3a'})}
+function custLook(){const L=randLook();if(R()<.6){L.outfit='wind';L.w=pick(WIND);L.pants=pick(['#4a6a9a','#3a4a6a','#2e2e3a'])}return L}
+function baseLook(){return {skin:'#eebf94',hair:'#3a2418',style:0,shirt:'#3f8f8a',pants:'#34405e',shoes:'#2a2020',outfit:'casual'}}
+
+function hatParts(A,L,dir,hy){
+  const h=L.hat,side=dir==='left'||dir==='right',front=dir==='down';
+  if(h==='cap'||h==='staffcap'){const c=h==='cap'?'#d8443a':(L.vest||'#c8483a');A(-5,-23+hy,10,3,c);if(front)A(-5,-21+hy,10,1,shade(c,-.3),1);if(side)A(-8,-21+hy,4,1,shade(c,-.3))}
+  else if(h==='beanie'){A(-5,-24+hy,10,4,'#3a6fd8');A(-5,-21+hy,10,1,'#2a4fa0',1);A(-1,-25+hy,2,1,'#f4f0e6')}
+  else if(h==='bucket'){A(-4,-24+hy,8,2,'#c9b27a');A(-6,-22+hy,12,2,'#b39a60')}
+  else if(h==='cowboy'){A(-4,-25+hy,8,3,'#8a5a2b');A(-4,-23+hy,8,1,'#3a2414',1);A(-8,-22+hy,16,1,'#7a4a20')}
+  else if(h==='crown'){A(-4,-23+hy,8,2,'#f2c230');A(-4,-25+hy,1,2,'#f2c230');A(-1,-25+hy,2,2,'#f2c230');A(3,-25+hy,1,2,'#f2c230');A(-1,-22+hy,2,1,'#d8324a',1)}
+  else if(h==='party'){A(-1,-28+hy,2,1,'#f2c230');A(-2,-27+hy,4,2,'#e04a8a');A(-3,-25+hy,6,2,'#4ac0e0');A(-4,-23+hy,8,1,'#e04a8a')}
+}
+function glassParts(A,g,dir,hy){
+  if(dir==='down'){
+    if(g==='round'){A(-4,-17+hy,3,3,INK,1);A(1,-17+hy,3,3,INK,1);A(-3,-16+hy,1,1,'#bfe6f5',1);A(2,-16+hy,1,1,'#bfe6f5',1);A(-1,-16+hy,2,1,INK,1)}
+    else if(g==='shades'){A(-5,-17+hy,10,1,INK,1);A(-4,-17+hy,3,2,'#141414',1);A(1,-17+hy,3,2,'#141414',1);A(-4,-17+hy,1,1,'#ffffff',1);A(1,-17+hy,1,1,'#ffffff',1)}
+    else if(g==='3d'){A(-5,-17+hy,10,3,'#f4f0e6',1);A(-4,-16+hy,3,1,'#e03a3a',1);A(1,-16+hy,3,1,'#3a7ae0',1)}
+    else if(g==='star'){A(-5,-17+hy,4,3,'#ff5fa8',1);A(1,-17+hy,4,3,'#ff5fa8',1);A(-4,-16+hy,2,1,'#ffe066',1);A(2,-16+hy,2,1,'#ffe066',1);A(-1,-16+hy,2,1,INK,1)}
+  }else{
+    const col={round:INK,shades:'#141414','3d':'#e03a3a',star:'#ff5fa8'}[g];
+    A(-6,-17+hy,3,3,col,1);if(g==='round')A(-5,-16+hy,1,1,'#bfe6f5',1);A(-3,-16+hy,5,1,INK,1);
+  }
+}
+function charParts(L,dir,ph,talk,t,seed){
+  const P=[],A=(x,y,w,h,c,d)=>P.push([x,y,w,h,c,d]);
+  const walking=ph>=0,st=walking?Math.floor(ph)%4:-1;
+  const bob=(st===1||st===3)?-1:0,hy=bob;
+  const tf=talk?Math.floor(t*5+seed)%2:0,gest=talk&&Math.floor(t*1.5+seed)%2===1;
+  let shirt=L.shirt,sleeve=shade(L.shirt,-.14),torso2=null,stripe=null;
+  if(L.outfit==='staff'){shirt='#f2efe6';sleeve='#d6d2c6'}
+  if(L.outfit==='wind'){shirt=L.w[0];sleeve=shade(L.w[0],-.12);torso2=L.w[1];stripe=L.w[2]}
+  const pants=L.pants,shoes=L.shoes||'#2a2020',skin=L.skin,hair=L.hair,bagc=L.bag?BAGC[L.bag]:null;
+  const sw=walking?(st===1?1:st===3?-1:0):0;
+  const blink=((t*0.7+seed*1.7)%3.5)<0.12;
+  if(dir==='down'||dir==='up'){
+    const up=dir==='up',lo=st===1?-1:0,ro=st===3?-1:0;
+    A(-4,-6+lo,3,5,pants);A(1,-6+ro,3,5,pants);A(-4,-1+lo,3,1,shoes);A(1,-1+ro,3,1,shoes);
+    A(-7,-12+bob+sw,2,4,sleeve);A(-7,-8+bob+sw,2,1,skin);
+    if(gest&&!up){A(5,-15+bob,2,4,sleeve);A(5,-16+bob,2,1,skin)}else{A(5,-12+bob-sw,2,4,sleeve);A(5,-8+bob-sw,2,1,skin)}
+    A(-5,-12+bob,10,7,shirt);
+    if(torso2){A(-5,-8+bob,10,3,torso2,1);A(-5,-9+bob,10,1,stripe,1)}
+    if(L.outfit==='staff'){if(up)A(-5,-12+bob,10,7,L.vest,1);else{A(-5,-12+bob,3,7,L.vest,1);A(2,-12+bob,3,7,L.vest,1);A(3,-11+bob,1,1,'#f2c230',1)}}
+    if(L.outfit==='apron'&&!up){A(-4,-10+bob,8,5,'#f4f0e6',1);A(-3,-12+bob,1,2,'#f4f0e6',1);A(2,-12+bob,1,2,'#f4f0e6',1)}
+    if(up&&bagc){A(-4,-12+bob,8,6,bagc);A(-3,-9+bob,6,2,shade(bagc,-.2),1);if(L.bag==='bag_rocket'){A(-5,-8+bob,1,3,'#d8443a',1);A(4,-8+bob,1,3,'#d8443a',1);if(walking)A(-1,-6+bob,2,1+(Math.floor(t*12)%2),'#ffb030',1)}}
+    if(!up&&bagc){A(-4,-12+bob,1,5,shade(bagc,-.3),1);A(3,-12+bob,1,5,shade(bagc,-.3),1)}
+    if(up){A(-5,-20+hy,10,8,hair);if(L.style===1)A(-5,-13+hy,10,2,hair);if(L.style===2)A(-2,-23+hy,4,3,hair);if(L.style===3){A(-5,-22+hy,2,1,hair,1);A(-1,-22+hy,2,1,hair,1);A(3,-22+hy,2,1,hair,1)}}
+    else{
+      if(L.style===1){A(-6,-19+hy,2,8,hair);A(4,-19+hy,2,8,hair)}
+      A(-5,-20+hy,10,8,skin);
+      A(-5,-21+hy,10,3,hair);A(-3,-18+hy,3,1,hair,1);A(-5,-18+hy,1,3,hair,1);A(4,-18+hy,1,3,hair,1);
+      if(L.style===2)A(-2,-23+hy,4,3,hair);
+      if(L.style===3){A(-5,-22+hy,2,1,hair,1);A(-1,-22+hy,2,1,hair,1);A(3,-22+hy,2,1,hair,1)}
+      A(-3,blink?-15+hy:-16+hy,1,blink?1:2,INK,1);A(2,blink?-15+hy:-16+hy,1,blink?1:2,INK,1);
+      A(-4,-14+hy,1,1,shade(skin,-.12),1);A(3,-14+hy,1,1,shade(skin,-.12),1);
+      if(talk&&tf)A(-1,-14+hy,2,1,'#7a2e2e',1);
+    }
+  }else{
+    if(walking&&(st===1||st===3)){A(-3,-6,3,5,pants);A(1,-6,3,5,shade(pants,-.15));A(-4,-1,3,1,shoes);A(1,-1,3,1,shoes)}else{A(-2,-6,4,5,pants);A(-3,-1,5,1,shoes)}
+    if(bagc)A(4,-12+bob,3,6,bagc);
+    A(-4,-12+bob,8,7,shirt);
+    if(torso2){A(-4,-8+bob,8,3,torso2,1);A(-4,-9+bob,8,1,stripe,1)}
+    if(L.outfit==='staff')A(0,-12+bob,4,7,L.vest,1);
+    if(L.outfit==='apron')A(-4,-10+bob,3,5,'#f4f0e6',1);
+    if(gest){A(-6,-12+bob,4,2,sleeve);A(-7,-12+bob,1,2,skin)}else{A(-1-sw,-12+bob,2,4,sleeve);A(-1-sw,-8+bob,2,1,skin)}
+    if(L.style===1)A(1,-18+hy,4,8,hair);
+    A(-5,-20+hy,10,8,skin);
+    A(-5,-21+hy,10,3,hair);A(1,-18+hy,4,4,hair);
+    if(L.style===2)A(1,-23+hy,4,3,hair);
+    if(L.style===3){A(-4,-22+hy,2,1,hair,1);A(0,-22+hy,2,1,hair,1)}
+    A(-4,blink?-15+hy:-16+hy,1,blink?1:2,INK,1);
+    if(talk&&tf)A(-5,-14+hy,1,1,'#7a2e2e',1);
+  }
+  if(L.hat)hatParts(A,L,dir,hy);
+  if(L.glasses&&dir!=='up')glassParts(A,L.glasses,dir,hy);
+  if(L.hold){const cc=CANS[L.hold];if(dir==='down'){A(5,-10+bob,2,3,cc[0],1);A(5,-10+bob,2,1,cc[1],1)}else if(dir!=='up'){A(-6,-10+bob,2,3,cc[0],1);A(-6,-10+bob,2,1,cc[1],1)}}
+  return P;
+}
+function drawChar(c,x,y,L,dir,ph,talk,t,seed,isPlayer){
+  x=Math.round(x);y=Math.round(y);
+  const mirror=dir==='right',d=mirror?'left':dir;
+  const parts=charParts(L,d,ph,talk,t,seed||0);
+  if(isPlayer){c.fillStyle='#ffd84a';c.fillRect(x-4,y-2,8,1);c.fillRect(x-4,y+2,8,1);c.fillRect(x-6,y-1,2,1);c.fillRect(x+4,y-1,2,1);c.fillRect(x-6,y+1,2,1);c.fillRect(x+4,y+1,2,1);c.fillRect(x-7,y,1,1);c.fillRect(x+6,y,1,1)}
+  c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x-5,y-1,10,2);c.fillRect(x-4,y+1,8,1);
+  c.fillStyle=INK;
+  for(const p of parts){if(p[5])continue;const px=mirror?-p[0]-p[2]:p[0];c.fillRect(x+px-1,y+p[1]-1,p[2]+2,p[3]+2)}
+  for(const p of parts){c.fillStyle=p[4];const px=mirror?-p[0]-p[2]:p[0];c.fillRect(x+px,y+p[1],p[2],p[3])}
+}
+
+/* ================= SCENE HELPERS ================= */
+function mkScene(name,W,H){return {name,W,H,solids:[],zones:[],spots:[],objs:[],npcs:[],cars:[],floaters:[],tags:[],bgColor:'#1d1a17'}}
+function blockedAt(S,x,y){
+  if(x-4<0||x+4>S.W||y-3<0||y>S.H)return true;
+  for(const s of S.solids)if(x+4>s.x&&x-4<s.x+s.w&&y>s.y&&y-3<s.y+s.h)return true;
+  return false;
+}
+function faceTo(x,y,tx,ty){const dx=tx-x,dy=ty-y;if(!dx&&!dy)return 'down';return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
+function addSpots(S,defs){
+  for(const d of defs){
+    const sp={id:d.id||null,x:d.x,y:d.y,host:null,speaker:null,next:0,seats:[]};
+    for(const s of d.seats){let x=d.x+s[0],y=d.y+s[1];if(blockedAt(S,x,y))continue;sp.seats.push({x,y,face:s[2]||faceTo(x,y,d.x,d.y),occ:null,spot:sp})}
+    S.spots.push(sp);
+  }
+}
+const allSeats=S=>S.spots.flatMap(s=>s.seats);
+function freeSeat(S){
+  const free=allSeats(S).filter(s=>!s.occ);if(!free.length)return null;
+  const social=free.filter(s=>s.spot.seats.some(o=>o.occ));
+  return (social.length&&R()<.6)?pick(social):pick(free);
+}
+function buildGrid(S){
+  const cs=8,gw=Math.ceil(S.W/cs),gh=Math.ceil(S.H/cs),free=new Uint8Array(gw*gh),cost=new Float32Array(gw*gh);
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=i*cs+4,y=j*cs+4,k=j*gw+i;free[k]=blockedAt(S,x,y)?0:1;cost[k]=S.costAt?S.costAt(x,y):1}
+  S.grid={cs,gw,gh,free,cost};
+}
+function nearestFree(G,i,j){
+  const ok=(a,b)=>a>=0&&b>=0&&a<G.gw&&b<G.gh&&G.free[b*G.gw+a];
+  if(ok(i,j))return[i,j];
+  for(let r=1;r<24;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.abs(di)!==r&&Math.abs(dj)!==r)continue;if(ok(i+di,j+dj))return[i+di,j+dj]}
+  return null;
+}
+function findPath(S,sx,sy,tx,ty){
+  const G=S.grid,cs=G.cs,gw=G.gw;
+  const s=nearestFree(G,Math.floor(sx/cs),Math.floor(sy/cs)),e=nearestFree(G,Math.floor(tx/cs),Math.floor(ty/cs));
+  if(!s||!e)return null;
+  const N=gw*G.gh,gS=new Float32Array(N).fill(1e9),came=new Int32Array(N).fill(-1),closed=new Uint8Array(N);
+  const si=s[1]*gw+s[0],ei=e[1]*gw+e[0];
+  const heap=[];
+  const push=(f,k)=>{heap.push([f,k]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=i*2+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
+  const h=k=>{const dx=Math.abs(k%gw-e[0]),dy=Math.abs(((k/gw)|0)-e[1]);return dx+dy-.586*Math.min(dx,dy)};
+  gS[si]=0;push(h(si),si);let it=0;
+  while(heap.length&&it++<8000){
+    const k=pop()[1];if(k===ei)break;if(closed[k])continue;closed[k]=1;
+    const x=k%gw,y=(k/gw)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=gw||ny>=G.gh)continue;
+      const nk=ny*gw+nx;if(!G.free[nk]||closed[nk])continue;
+      if(dx&&dy&&(!G.free[y*gw+nx]||!G.free[ny*gw+x]))continue;
+      const ng=gS[k]+(dx&&dy?1.414:1)*G.cost[nk];
+      if(ng<gS[nk]){gS[nk]=ng;came[nk]=k;push(ng+h(nk),nk)}
+    }
+  }
+  if(si!==ei&&came[ei]<0)return null;
+  const pts=[];let k=ei;while(k!==si&&k>=0){pts.push({x:(k%gw)*cs+4,y:((k/gw)|0)*cs+4});k=came[k]}
+  pts.reverse();
+  const out=[];for(let i=0;i<pts.length;i++){const a=out[out.length-1]||{x:sx,y:sy},b=pts[i],c2=pts[i+1];if(c2&&Math.sign(b.x-a.x)===Math.sign(c2.x-b.x)&&Math.sign(b.y-a.y)===Math.sign(c2.y-b.y))continue;out.push(b)}
+  if(!blockedAt(S,tx,ty))out.push({x:tx,y:ty});
+  return out;
+}
+function randomFree(S){for(let i=0;i<60;i++){const x=rnd(10,S.W-10),y=rnd(10,S.H-10);if(!blockedAt(S,x,y)&&(!S.wander||(x>S.wander.x&&x<S.wander.x+S.wander.w&&y>S.wander.y&&y<S.wander.y+S.wander.h)))return{x,y}}return{x:S.W/2,y:S.H/2}}
+function mkNPC(x,y,look,o){return Object.assign({x,y,look,dir:'down',ph:-1,state:'idle',timer:rnd(.5,3),path:null,speed:rnd(22,30),seat:null,talk:false,busy:false,static:false,name:pick(NAMES),seed:R()*10},o||{})}
+function seatNPC(S,n,s){s.occ=n;n.seat=s;n.x=s.x;n.y=s.y;n.state='at';n.dir=s.face;n.timer=rnd(2,14)}
+
+/* pre-rendered static object */
+function pre(S,x,y,w,h,anchor,fn){const c=mkCanvas(w+2,h+2),cc=c.getContext('2d');cc.translate(-x+1,-y+1);fn(cc);S.objs.push({y:anchor,draw:g=>g.drawImage(c,x-1,y-1)})}
+function makeTree(r,seed){
+  const rng=mulberry(seed),tr=Math.round(r*.5),w=r*2+8,h=r*2+8+tr,c=mkCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true}),cx=r+4,cy=r+4;
+  boxC(g,cx-3,cy+Math.round(r*.5),6,h-2-cy-Math.round(r*.5),'#6b4527');fr(g,cx-1,cy+Math.round(r*.5),1,h-2-cy-Math.round(r*.5),'#8a5a34');
+  const blobs=[{x:0,y:0,rr:r*.78}];for(let i=0;i<11;i++){const a=i/11*Math.PI*2+rng()*.3;blobs.push({x:Math.cos(a)*r*.6,y:Math.sin(a)*r*.6,rr:r*.38+rng()*2})}
+  for(const b of blobs)ell(g,cx+b.x,cy+b.y,b.rr+1,b.rr+1,INK);
+  for(const b of blobs)ell(g,cx+b.x,cy+b.y,b.rr,b.rr,'#3f6b2f');
+  for(const b of blobs)if(b.y<r*.3)ell(g,cx+b.x-1,cy+b.y-2,Math.max(1,b.rr-2),Math.max(1,b.rr-2),'#5a8a3a');
+  for(const b of blobs)if(b.y<0&&b.x<r*.3)ell(g,cx+b.x-2,cy+b.y-3,b.rr*.5,b.rr*.5,'#78a64a');
+  g.fillStyle='#2f5524';for(let i=0;i<r*6;i++){const a=rng()*6.28,d=rng()*r*.9;g.fillRect(Math.round(cx+Math.cos(a)*d),Math.round(cy+Math.sin(a)*d),1,1)}
+  g.fillStyle='#8cb85a';for(let i=0;i<r*2;i++){const a=rng()*6.28,d=rng()*r*.7;const px=Math.round(cx+Math.cos(a)*d-r*.15),py=Math.round(cy+Math.sin(a)*d-r*.25);if(g.getImageData(px,py,1,1).data[3])g.fillRect(px,py,1,1)}
+  return {c,ox:cx,oy:h-2,r,top:h-2-(cy-r)};
+}
+function addTree(S,x,y,r,seed){const t=makeTree(r,seed);S.solids.push({x:x-4,y:y-5,w:8,h:5});S.objs.push({y,draw:g=>{const behind=P.y<y&&P.y>y-t.top+6&&Math.abs(P.x-x)<r+2;if(behind)g.globalAlpha=.5;g.drawImage(t.c,x-t.ox,y-t.oy);g.globalAlpha=1}})}
+
+/* ================= TOWN ================= */
+function buildTown(){
+  const S=mkScene('town',640,480);S.bgColor='#3d5a30';
+  const bg=mkCanvas(640,480),c=bg.getContext('2d'),rng=mulberry(11);
+  const sp=(x,y,w,h,col,n)=>{c.fillStyle=col;for(let i=0;i<n;i++)c.fillRect(x+(rng()*w|0),y+(rng()*h|0),1,1)};
+  const box=(x,y,w,h,col)=>boxC(c,x,y,w,h,col);
+  const win=(x,y,w,h,fc='#f1e6c8')=>{box(x,y,w,h,fc);fr(c,x+2,y+2,w-4,h-4,'#34465a');fr(c,x+2,y+2,w-4,2,'#4d6680');if(w>=14)fr(c,x+(w>>1)-1,y+2,2,h-4,fc);if(h>=14)fr(c,x+2,y+(h>>1)-1,w-4,2,fc)};
+  const signP=(cx,y,t,bgc,fg,sc=2)=>{const w=txtW(t,sc)+8,x=Math.round(cx-w/2);box(x,y,w,5*sc+6,bgc);txt(c,t,x+4,y+3,fg,sc)};
+  const door=(cx,w=16,col='#6b4227')=>{const x=cx-(w>>1);box(x,104,w,24,col);fr(c,x+2,106,w-4,8,shade(col,.15));fr(c,x+w-4,117,2,2,'#e2b13c')};
+  const bld=(x,w,top,wall,roof)=>{fr(c,x-1,top,w+2,129-top,INK);fr(c,x,top+12,w,116-top,wall);sp(x,top+12,w,116-top,shade(wall,-.07),w*3);fr(c,x,126,w,2,shade(wall,-.3));fr(c,x-4,top-1,w+8,13,INK);fr(c,x-3,top,w+6,11,roof);fr(c,x-3,top,w+6,1,shade(roof,.25));fr(c,x-3,top+9,w+6,2,shade(roof,-.35));for(let i=x;i<x+w;i+=6)fr(c,i,top+2,1,7,shade(roof,-.15))};
+  // backdrop hedge
+  fr(c,0,0,640,130,'#4b6a3a');for(let y=3;y<130;y+=7)fr(c,0,y,640,1,'#40602f');sp(0,0,640,130,'#5a7c46',1800);
+  // BOOKS
+  bld(8,112,40,'#ecdcb4','#b5473a');win(20,56,14,12);win(94,56,14,12);signP(64,58,'BOOKS','#2f6f62','#f4e9cf');
+  for(const wx of [16,82]){box(wx,82,30,22,'#f1e6c8');fr(c,wx+2,84,26,18,'#34465a');for(let i=0;i<12;i++){const hh=6+(rng()*6|0);fr(c,wx+3+i*2,102-hh,1,hh,pick(['#d8544a','#e0a03a','#5aa0d8','#7bb05a','#f0e0c0','#9a6ac8']))}fr(c,wx+2,95,26,1,'#6b4227')}
+  door(64);
+  // HOSPITAL
+  bld(128,88,48,'#6f9fd0','#3f6596');win(136,64,16,12);win(192,64,16,12);
+  box(166,62,12,12,'#f4f0e6');fr(c,170,64,4,8,'#d8443a');fr(c,168,66,8,4,'#d8443a');
+  signP(172,78,'HOSPITAL','#f4f0e6','#d8443a');door(172,16,'#a8402f');
+  fr(c,164,110,16,3,'#e2b13c');fr(c,164,118,16,3,'#e2b13c');
+  // ENGLISH CENTER
+  bld(224,176,24,'#d9884a','#4f6b45');
+  box(298,0,28,24,'#4f6b45');fr(c,298,0,28,2,'#6f8b65');ell(c,312,12,8,8,INK);ell(c,312,12,7,7,'#f4f0e6');
+  fr(c,312,5,1,1,INK);fr(c,312,19,1,1,INK);fr(c,305,12,1,1,INK);fr(c,319,12,1,1,INK);
+  win(238,42,22,18);win(268,42,22,18);win(334,42,22,18);win(364,42,22,18);
+  signP(312,68,'ENGLISH CENTER','#2f6f62','#f4e9cf');
+  win(236,92,30,22);win(358,92,30,22);
+  box(298,100,28,28,'#5a3820');fr(c,311,100,2,28,INK);fr(c,300,102,10,8,'#6e4a2c');fr(c,314,102,10,8,'#6e4a2c');fr(c,307,114,2,2,'#e2b13c');fr(c,315,114,2,2,'#e2b13c');
+  // BAR NIGHT
+  bld(408,112,40,'#5aa39b','#b5473a');signP(464,50,'BAR NIGHT','#2b1f2e','#ff6fb5');
+  for(let i=0;i<112;i+=8){fr(c,408+i,68,4,7,'#c8483a');fr(c,412+i,68,4,7,'#f4f0e6');fr(c,409+i,75,2,1,'#c8483a');fr(c,413+i,75,2,1,'#f4f0e6')}fr(c,407,67,114,1,INK);
+  win(418,80,28,20);win(482,80,28,20);door(464,16,'#4a2f2a');
+  fr(c,456,110,16,3,'#e2b13c');fr(c,456,118,16,3,'#e2b13c');
+  // GROCERY
+  bld(528,104,32,'#eadcb6','#4f6b45');win(540,46,14,12);win(606,46,14,12);
+  for(const wx of [540,606]){fr(c,wx-1,59,16,3,'#8a5a36');for(let i=0;i<5;i++)fr(c,wx+i*3,57,2,2,pick(['#d8544a','#f0c23a','#e07aa0']))}
+  signP(580,62,'GROCERY','#b5473a','#f4e9cf');
+  box(536,84,36,22,'#f1e6c8');fr(c,538,86,32,18,'#34465a');txt(c,'OPEN',546,89,'#ff6fb5');for(let i=0;i<8;i++)fr(c,539+i*4,98,3,5,pick(['#2d4fa8','#1c1c1c','#d8443a','#f08a2a']));
+  box(606,84,20,22,'#f1e6c8');fr(c,608,86,16,18,'#34465a');
+  door(592,16,'#3f8f8a');
+  // sidewalk
+  fr(c,0,128,640,24,'#d6c9a8');for(let x=0;x<640;x+=16)fr(c,x,128,1,22,'#c3b593');fr(c,0,139,640,1,'#c3b593');fr(c,0,150,640,2,'#9a8b6c');
+  // road
+  fr(c,0,152,640,48,'#5d5e61');sp(0,152,640,48,'#6a6b6e',1500);sp(0,152,640,48,'#525356',800);
+  for(let x=4;x<640;x+=24)fr(c,x,176,12,2,'#e6dfcb');
+  for(let x=298;x<344;x+=8)fr(c,x,156,4,40,'#e6dfcb');
+  fr(c,0,200,640,2,'#9a8b6c');
+  // plaza
+  fr(c,0,202,478,170,'#d8cba8');for(let x=0;x<478;x+=16)fr(c,x,202,1,170,'#c9bb96');for(let y=202;y<372;y+=16)fr(c,0,y,478,1,'#c9bb96');sp(0,202,478,170,'#cdbf9b',2000);
+  // park
+  fr(c,478,202,162,170,'#6f9a4a');sp(478,202,162,170,'#5f8a3e',2500);sp(478,202,162,170,'#86b05a',1500);
+  for(let i=0;i<40;i++){const x=482+(rng()*150|0),y=206+(rng()*160|0);fr(c,x,y,1,2,'#4f7a30');fr(c,x+2,y+1,1,1,'#4f7a30')}
+  fr(c,476,202,2,170,'#9a8b6c');
+  // shadows
+  ell(c,330,338,36,8,'rgba(0,0,0,.16)');ell(c,512,268,18,5,'rgba(0,0,0,.16)');ell(c,612,248,16,4,'rgba(0,0,0,.16)');
+  // pond
+  ell(c,560,300,52,22,'#3e6b5a');ell(c,560,300,49,19,'#4f8f9a');ell(c,556,297,40,13,'#5f9fa8');
+  for(let i=0;i<10;i++){const a=i/10*6.28;fr(c,Math.round(560+Math.cos(a)*50),Math.round(300+Math.sin(a)*20)-3,1,4,'#3f6b2f')}
+  // fence
+  for(const [a,b] of [[0,296],[344,640]]){fr(c,a,364,b-a,1,'#8a6a4a');fr(c,a,368,b-a,1,'#8a6a4a');for(let x=a+2;x<b;x+=8)fr(c,x,362,2,10,'#6e5034')}
+  // wall
+  fr(c,0,372,640,52,'#7a4436');for(let y=374,r=0;y<424;y+=5,r++){fr(c,0,y,640,1,'#5a3026');for(let x=(r%2)*6;x<640;x+=12)fr(c,x,y,1,5,'#5a3026')}
+  fr(c,0,372,640,2,'#9a7a5a');
+  for(let i=0;i<14;i++){const x=rng()*620|0,y=376+(rng()*36|0);if(x>286&&x<350)continue;sp(x,y,14,12,'#5f8a3e',30);sp(x,y,14,12,'#7aa64a',10)}
+  // stairs
+  fr(c,296,362,48,62,'#bfb291');for(let y=364;y<424;y+=5){fr(c,296,y,48,1,'#9a8d6e');fr(c,296,y+1,48,1,'#d0c4a4')}fr(c,295,362,1,62,INK);fr(c,344,362,1,62,INK);
+  // posters
+  const poster=(x,y,a,b)=>{box(x,y,64,30,'#efe3c2');fr(c,x,y,64,2,'#d8cba8');txtC(c,a,x+32,y+4,'#c8483a',2);txtC(c,b,x+32,y+17,'#2f7f7a',2);fr(c,x+2,y+1,2,2,'#888');fr(c,x+60,y+1,2,2,'#888')};
+  poster(70,382,'ENGLISH','CLUB');poster(512,382,'TALK','NIGHT');
+  // walkway / railing / canal
+  fr(c,0,424,640,20,'#cfc2a0');for(let x=0;x<640;x+=16)fr(c,x,424,1,20,'#bfb290');
+  fr(c,0,448,640,32,'#4a8794');sp(0,448,640,32,'#57959f',1200);sp(0,448,640,32,'#3f7a86',600);
+  fr(c,0,440,640,1,'#3a3a3a');fr(c,0,444,640,3,'#3a3a3a');for(let x=0;x<640;x+=8)fr(c,x,440,2,8,'#3a3a3a');
+  S.bg=bg;
+
+  // ---- solids
+  S.solids.push({x:0,y:0,w:640,h:130});
+  S.solids.push({x:512,y:288,w:96,h:22},{x:522,y:282,w:76,h:34},{x:538,y:279,w:44,h:42});
+  S.solids.push({x:0,y:362,w:296,h:10},{x:344,y:362,w:296,h:10},{x:0,y:372,w:296,h:52},{x:344,y:372,w:296,h:52},{x:0,y:442,w:640,h:38});
+  // ---- objects
+  const lamp=(x,y)=>{S.solids.push({x:x-2,y:y-3,w:4,h:3});pre(S,x-4,y-36,8,38,y,g=>{fr(g,x-2,y-31,4,31,INK);fr(g,x-1,y-30,2,30,'#4a4a4a');boxC(g,x-3,y-35,6,5,'#f6e7a6');fr(g,x-3,y-31,6,1,'#c8b060');fr(g,x-2,y-1,4,2,'#2a2a2a')})};
+  [[124,149],[220,149],[404,149],[524,149],[214,300],[452,300],[60,441],[250,441],[600,441]].forEach(p=>lamp(p[0],p[1]));
+  const bench=(x,y)=>{S.solids.push({x,y:y-6,w:24,h:5});pre(S,x,y-12,24,12,y,g=>{boxC(g,x,y-11,24,3,'#8a5a30');boxC(g,x,y-7,24,4,'#a8703f');fr(g,x,y-7,24,1,'#c08a50');fr(g,x+2,y-3,2,3,'#4a3020');fr(g,x+20,y-3,2,3,'#4a3020')})};
+  bench(228,262);bench(228,346);bench(390,346);
+  addTree(S,330,336,44,3);addTree(S,512,264,20,8);addTree(S,612,244,17,21);
+  // stalls
+  const stall=(x,a,b,label,goods)=>{
+    S.solids.push({x,y:226,w:54,h:34});
+    pre(S,x,198,54,48,210,g=>{fr(g,x+2,214,2,32,'#5a3a20');fr(g,x+50,214,2,32,'#5a3a20');fr(g,x-1,213,56,15,INK);for(let i=0;i<54;i+=6){fr(g,x+i,214,3,12,a);fr(g,x+i+3,214,3,12,b)}for(let i=0;i<54;i+=3)fr(g,x+i,226,2,1,(i/3)%2?b:a);const w=txtW(label)+6;boxC(g,x+27-(w>>1),205,w,7,'#f4e9cf');txtC(g,label,x+27,206,INK)});
+    pre(S,x,236,54,25,260,g=>{boxC(g,x,238,54,22,'#8a5a30');fr(g,x,238,54,5,'#b07a44');for(let i=4;i<54;i+=9)fr(g,x+i,244,1,16,'#6e4626');goods(g,x)});
+  };
+  const fruit=(g,x)=>{const r2=mulberry(x);for(let i=0;i<16;i++)fr(g,x+3+i*3,239+(r2()*2|0),2,2,pick(['#d8443a','#f0c23a','#7bb05a','#e07a2a','#9a4ab0']))};
+  stall(20,'#c8483a','#f4e9cf','FRUIT',fruit);stall(84,'#2f7f7a','#f4e9cf','VEG',(g,x)=>{for(let i=0;i<12;i++)fr(g,x+3+i*4,239,3,2,pick(['#5f9a3a','#e07a2a','#7bb05a','#c8b040']))});
+  stall(148,'#e2b13c','#c8483a','HATS',(g,x)=>{fr(g,x+4,239,6,2,'#d8443a');fr(g,x+5,238,4,1,'#d8443a');fr(g,x+14,239,7,1,INK);fr(g,x+14,240,2,1,INK);fr(g,x+19,240,2,1,INK);fr(g,x+26,238,5,3,'#3a6fd8');fr(g,x+36,238,6,3,'#f0c23a');fr(g,x+45,239,5,2,'#8a5a2b');boxC(g,x+13,248,28,9,'#c8483a');txtC(g,'SHOP',x+27,250,'#ffffff')});
+  // topic board
+  S.solids.push({x:404,y:257,w:48,h:5});
+  pre(S,400,226,56,38,262,g=>{fr(g,409,248,3,14,'#5a3a20');fr(g,444,248,3,14,'#5a3a20');boxC(g,402,228,52,22,'#efe3c2');fr(g,402,228,52,2,'#c8483a');txtC(g,'TOPIC',428,233,'#c8483a',2);fr(g,408,245,40,1,'#b8a888')});
+  // tram shelter
+  S.solids.push({x:452,y:430,w:56,h:6});
+  pre(S,436,390,88,58,446,g=>{fr(g,444,410,2,34,'#3a3a3a');fr(g,514,410,2,34,'#3a3a3a');boxC(g,438,404,84,6,'#3f5a6f');fr(g,438,404,84,1,'#5f7a8f');boxC(g,465,393,30,10,'#e2b13c');txtC(g,'TRAM',480,396,INK,1);boxC(g,452,430,56,3,'#a8703f');fr(g,454,433,2,5,'#4a3020');fr(g,504,433,2,5,'#4a3020')});
+  // cars
+  S.cars=[{x:120,lane:0,dir:-1,y:174,max:34,v:34,col:'#e0a050'},{x:460,lane:0,dir:-1,y:174,max:30,v:30,col:'#c8483a'},{x:560,lane:1,dir:1,y:198,max:32,v:32,col:'#7aa6d0'},{x:220,lane:1,dir:1,y:198,max:36,v:36,col:'#7bb05a'}];
+  // zones
+  S.zones=[
+    {x:52,y:128,w:24,h:22,label:'STUDY',fn:openStudy},
+    {x:160,y:128,w:24,h:22,label:'SOON',soon:1,fn:()=>soon('HOSPITAL','Doctors, nurses and patients are moving in. Patients have injuries, and the doctor or nurse has to help. Opening soon!')},
+    {x:298,y:128,w:28,h:22,label:'LEVEL',fn:openLevel},
+    {x:452,y:128,w:24,h:22,label:'SOON',soon:1,fn:()=>soon('BAR NIGHT','A customer who wants wine meets a bartender who keeps selling beer. Opening soon!')},
+    {x:580,y:128,w:24,h:22,label:'ENTER',fn:enterGrocery},
+    {x:148,y:260,w:54,h:18,label:'SHOP',fn:openShop},
+    {x:400,y:262,w:56,h:16,label:'READ',fn:readTopic}];
+  S.tags=[{x:64,y:94,t:'STUDY',c:'#ffd84a'},{x:172,y:95,t:'SOON',c:'#bdb5a6'},{x:312,y:90,t:'LEVEL',c:'#ffd84a'},{x:464,y:94,t:'SOON',c:'#bdb5a6'},{x:592,y:94,t:'PLAY',c:'#7ee07a'},{x:175,y:192,t:'SHOP',c:'#ffd84a'}];
+  // path cost: avoid road except crosswalk
+  S.costAt=(x,y)=>(y>152&&y<202&&!(x>296&&x<344))?7:1;
+  addSpots(S,[
+    {x:252,y:282,seats:[[-12,0],[12,0],[0,10]]},{x:428,y:284,seats:[[-14,0],[14,0],[0,10]]},{x:330,y:352,seats:[[-14,0],[14,0]]},
+    {x:240,y:356,seats:[[-10,0],[10,0]]},{x:402,y:356,seats:[[-10,0],[10,0]]},{x:506,y:334,seats:[[-10,0],[10,0],[0,10]]},
+    {x:600,y:344,seats:[[-10,0],[10,0]]},{x:560,y:236,seats:[[-12,0],[12,0]]},{x:150,y:320,seats:[[-12,0],[12,0],[0,-10]]},
+    {x:70,y:280,seats:[[-12,0],[12,0]]},{x:380,y:226,seats:[[-12,0],[12,0]]},{x:256,y:140,seats:[[-8,0],[8,0]]},
+    {x:540,y:140,seats:[[-8,0],[8,0]]},{x:480,y:440,seats:[[-12,0],[0,0,'down'],[12,0]]},{x:110,y:434,seats:[[-10,0],[10,0]]},{x:210,y:434,seats:[[-10,0],[10,0]]}]);
+  buildGrid(S);
+  const seats=shuffle(allSeats(S));
+  for(let i=0;i<22&&i<seats.length;i++){const n=mkNPC(0,0,randLook());seatNPC(S,n,seats[i]);S.npcs.push(n)}
+  [47,111,175].forEach(x=>{const n=mkNPC(x,245,Object.assign(randLook(),{outfit:'apron'}),{static:true,selfTalk:true,nextTalk:rnd(1,6),talkUntil:0});S.npcs.push(n)});
+  S.under=g=>{
+    for(let i=0;i<30;i++){const x=((i*53+T*(i%2?10:-8))%680+680)%680-20;fr(g,Math.round(x),452+((i*7)%26),6,1,'#7fb7c0')}
+    for(let i=0;i<6;i++)fr(g,Math.round(528+i*10+Math.sin(T*.8+i)*3),292+(i*5)%14,5,1,'#9fd0d6');
+    const d=new Date(),m=d.getMinutes(),hr=d.getHours()%12+m/60;
+    line(g,312,12,312+Math.round(Math.sin(m/60*6.283)*6),12-Math.round(Math.cos(m/60*6.283)*6),INK);
+    line(g,312,12,312+Math.round(Math.sin(hr/12*6.283)*4),12-Math.round(Math.cos(hr/12*6.283)*4),'#c8483a');
+    const flick=Math.floor(T*9)%41===0||Math.floor(T*9)%41===2;txt(g,'BAR NIGHT',429,53,flick?'#6a3a55':'#ff6fb5',2);
+  };
+  return S;
+}
+
+/* ================= GROCERY (90s) ================= */
+function drawCan(c,x,y,type){
+  if(type==='rb'){fr(c,x,y,3,6,'#2d4fa8');fr(c,x,y,3,1,'#d0d4da');fr(c,x,y+3,3,1,'#c8ccd2');fr(c,x+1,y+2,1,1,'#d8443a')}
+  else if(type==='monster'){fr(c,x,y,3,6,'#1c1c1c');fr(c,x,y,3,1,'#9aa0a6');fr(c,x+1,y+1,1,4,'#7ee03a')}
+  else{const col={o:'#f08a2a',r:'#d8443a',l:'#9ad83a',p:'#9a6ac8'}[type];fr(c,x,y,3,6,col);fr(c,x,y,3,1,'#d0d4da');fr(c,x,y+3,3,1,'#f4f0e6')}
+}
+function buildGrocery(){
+  const S=mkScene('grocery',352,240);S.bgColor='#15120f';
+  const bg=mkCanvas(352,240),c=bg.getContext('2d'),rng=mulberry(5);
+  const sp=(x,y,w,h,col,n)=>{c.fillStyle=col;for(let i=0;i<n;i++)c.fillRect(x+(rng()*w|0),y+(rng()*h|0),1,1)};
+  for(let y=48;y<240;y+=16)for(let x=0;x<352;x+=16)fr(c,x,y,16,16,((x+y)>>4)%2?'#ecdfbf':'#a6d2c2');
+  sp(0,48,352,192,'rgba(60,40,20,.12)',2200);
+  // back wall with memphis pattern
+  fr(c,0,0,352,50,'#f0dcaa');
+  for(let i=0;i<60;i++){const x=rng()*340|0,y=3+(rng()*24|0),k=i%4;
+    if(k===0){fr(c,x,y,3,1,'#3aa59a');fr(c,x+1,y-1,1,1,'#3aa59a')}
+    else if(k===1){fr(c,x,y,1,1,'#e8709a');fr(c,x+1,y+1,1,1,'#e8709a');fr(c,x+2,y,1,1,'#e8709a');fr(c,x+3,y+1,1,1,'#e8709a')}
+    else if(k===2)fr(c,x,y,2,2,'#7b5bb5');else fr(c,x,y,1,3,'#f0b03a')}
+  fr(c,0,30,352,2,'#5e3a22');fr(c,0,32,352,16,'#8a5a36');for(let x=3;x<352;x+=7)fr(c,x,32,1,16,'#7a4c2c');fr(c,0,48,352,3,'#5e3a22');
+  // side + front walls
+  fr(c,0,0,6,240,'#c4a676');fr(c,6,0,1,240,INK);fr(c,346,0,6,240,'#c4a676');fr(c,345,0,1,240,INK);
+  fr(c,0,225,352,1,INK);fr(c,0,226,352,14,'#d6bd86');
+  fr(c,14,228,132,8,'#9fd3e6');for(let x=14;x<146;x+=22)fr(c,x,228,1,8,'#7a6a4a');fr(c,214,228,124,8,'#9fd3e6');for(let x=214;x<338;x+=31)fr(c,x,228,1,8,'#7a6a4a');
+  fr(c,160,226,48,14,'#2a2622');fr(c,159,226,1,14,INK);fr(c,208,226,1,14,INK);
+  fr(c,164,212,40,12,'#7a2e3a');fr(c,166,214,36,8,'#a83a48');txtC(c,'WELCOME',184,216,'#f4e9cf');
+  boxC(c,240,227,40,11,'#2b1f2e');
+  // fridge
+  boxC(c,118,4,132,46,'#cfd5da');fr(c,118,4,132,8,'#c8483a');txtC(c,'COLD DRINKS',184,6,'#ffffff');
+  const soda=['o','r','l','p'];
+  for(let d=0;d<4;d++){const x0=121+d*32;fr(c,x0,13,30,35,'#7f8a92');fr(c,x0+1,14,28,33,'#bfe3ee');
+    for(let r=0;r<3;r++){const yy=16+r*10;fr(c,x0+1,yy+7,28,1,'#8a949c');for(let k=0;k<6;k++)drawCan(c,x0+3+k*4,yy,d<2?'rb':d===2?'monster':soda[(k+r)%4])}
+    fr(c,x0+26,25,1,9,'#6a747c');fr(c,x0+3,15,1,30,'rgba(255,255,255,.35)')}
+  // posters, calendar, clock, snack shelf
+  boxC(c,12,8,36,18,'#ffd84a');txtC(c,'SALE',30,12,'#c8483a',2);
+  boxC(c,54,10,34,14,'#7fd6e0');txtC(c,'NEW!',71,12,'#7b5bb5',2);
+  boxC(c,94,8,18,18,'#ffffff');fr(c,94,8,18,4,'#c8483a');txtC(c,'96',103,14,INK,2);
+  ell(c,270,15,7,7,INK);ell(c,270,15,6,6,'#f4f0e6');fr(c,270,10,1,5,INK);fr(c,270,15,4,1,INK);
+  fr(c,10,40,70,2,'#5e3a22');for(let x=12;x<78;x+=5)fr(c,x,35,4,5,pick(['#d8544a','#f0c23a','#5aa0d8','#7bb05a','#e07aa0']));
+  boxC(c,282,6,14,10,'#e8709a');txtC(c,'HI',289,8,'#fff');
+  S.bg=bg;
+
+  // solids
+  S.solids.push({x:0,y:0,w:352,h:52},{x:0,y:0,w:6,h:240},{x:346,y:0,w:6,h:240},{x:0,y:224,w:160,h:16},{x:208,y:224,w:144,h:16},{x:160,y:234,w:48,h:6});
+  // counter
+  S.solids.push({x:84,y:64,w:12,h:76},{x:4,y:138,w:92,h:12});
+  pre(S,83,63,14,76,60,g=>{boxC(g,84,64,12,74,'#3f8f8a');fr(g,84,64,12,1,'#5fb0aa')});
+  pre(S,2,119,96,32,150,g=>{boxC(g,4,132,92,18,'#a8703f');fr(g,4,132,92,6,'#3f8f8a');fr(g,4,132,92,1,'#5fb0aa');for(let x=10;x<96;x+=10)fr(g,x,139,1,10,'#8a5a30');
+    boxC(g,22,121,20,13,'#d9cfb4');fr(g,24,123,16,6,'#1d2e1d');txt(g,'2.00',25,123,'#6fe06f');for(let i=0;i<4;i++)fr(g,25+i*4,131,2,2,'#8a8270');
+    boxC(g,60,126,8,8,'#cfe8f0');fr(g,61,130,2,2,'#d8443a');fr(g,64,129,2,2,'#f0c23a');fr(g,62,132,2,1,'#7bb05a');fr(g,50,130,4,3,'#e2b13c');fr(g,51,129,2,1,'#e2b13c')});
+  // shelves
+  const shelf=(y0,label)=>{S.solids.push({x:128,y:y0+16,w:128,h:12});pre(S,126,y0-9,132,38,y0+28,g=>{const r2=mulberry(y0);boxC(g,128,y0,128,28,'#c2b9a6');fr(g,128,y0,128,4,'#e2dccd');
+    for(let r=0;r<3;r++){const yy=y0+5+r*8;let x=130;while(x<253){const w=2+(r2()*3|0),h=4+(r2()*2|0);fr(g,x,yy+6-h,Math.min(w,254-x),h,pick(['#d8544a','#f0c23a','#5aa0d8','#7bb05a','#e07aa0','#9a6ac8','#f08a2a','#f4f0e6']));x+=w+1}fr(g,128,yy+6,128,1,'#d8443a');for(let x=132;x<256;x+=12)fr(g,x,yy+6,2,1,'#ffffff')}
+    const w=txtW(label)+8;boxC(g,192-(w>>1),y0-8,w,7,'#2f6f62');txtC(g,label,192,y0-7,'#f4e9cf')})};
+  shelf(84,'SNACKS');shelf(140,'CANDY & CHIPS');
+  // freezer
+  S.solids.push({x:280,y:154,w:56,h:14});
+  pre(S,279,139,58,30,168,g=>{boxC(g,280,140,56,28,'#e8eef0');fr(g,282,142,52,12,'#bfe3ee');const r2=mulberry(9);for(let i=0;i<14;i++)fr(g,284+i*3.5|0,144+(r2()*6|0),2,4,pick(['#e07aa0','#f4f0e6','#8a5a36','#f0c23a','#7fd6e0']));fr(g,282,142,52,1,'#ffffff');fr(g,280,155,56,1,'#b8c0c4');txtC(g,'ICE CREAM',308,159,'#2d4fa8')});
+  // magazine rack
+  S.solids.push({x:336,y:100,w:10,h:30});
+  pre(S,335,77,12,54,130,g=>{boxC(g,336,78,10,52,'#8a5a36');for(let i=0;i<6;i++){const col=pick(['#e8709a','#3aa59a','#f0c23a','#7b5bb5','#d8443a','#5aa0d8']);fr(g,337,80+i*8,8,7,col);fr(g,338,81+i*8,6,1,'#ffffff');fr(g,338,84+i*8,3,2,shade(col,.4))}});
+  // gumball
+  S.solids.push({x:107,y:201,w:10,h:5});
+  pre(S,104,183,16,24,206,g=>{boxC(g,108,196,8,10,'#c8483a');fr(g,110,199,4,2,'#888');ell(g,112,191,6,6,INK);ell(g,112,191,5,5,'#cfe8f0');const cs2=['#d8443a','#f0c23a','#5aa0d8','#7bb05a','#e07aa0'];for(let i=0;i<9;i++)fr(g,109+(i%3)*2,188+((i/3)|0)*2,1,1,cs2[i%5]);fr(g,110,185,4,1,'#c8483a')});
+  // payphone
+  S.solids.push({x:6,y:188,w:16,h:12});
+  pre(S,7,167,16,34,200,g=>{boxC(g,8,170,14,22,'#9aa2aa');fr(g,10,172,10,5,'#2a3a2a');fr(g,9,179,3,10,'#1c1c1c');for(let i=0;i<9;i++)fr(g,14+(i%3)*2,180+((i/3)|0)*3,1,2,'#f4f0e6');fr(g,8,192,14,8,'#7a828a')});
+  // plant
+  S.solids.push({x:329,y:210,w:12,h:6});
+  pre(S,324,192,22,26,216,g=>{ell(g,335,201,8,7,INK);ell(g,335,201,7,6,'#4f8a3a');ell(g,333,199,4,3,'#6fae4a');boxC(g,329,206,12,10,'#b5673a');fr(g,329,206,12,2,'#d0804a')});
+  // TV (animated)
+  S.solids.push({x:302,y:50,w:32,h:14});
+  S.objs.push({y:64,draw:g=>{
+    fr(g,316,24,1,6,INK);fr(g,312,22,1,3,INK);fr(g,320,23,1,3,INK);
+    boxC(g,306,52,24,12,'#6b4527');fr(g,306,52,24,1,'#8a5a34');
+    boxC(g,302,30,32,22,'#d8cfb8');fr(g,302,48,32,4,'#bfb59c');fr(g,305,33,22,14,INK);
+    const ch=Math.floor(T/4)%3;
+    if(ch===0){const cols=['#e8e8e8','#e8e040','#40d8e0','#40d040','#d040d0','#d84040','#4040d8'];for(let i=0;i<7;i++)fr(g,306+i*3,34,3,12,cols[i])}
+    else if(ch===1){for(let i=0;i<70;i++){const v=R()*255|0;fr(g,306+(R()*20|0),34+(R()*12|0),1,1,`rgb(${v},${v},${v})`)}}
+    else{fr(g,306,34,20,12,'#102010');const bx=306+Math.abs(((T*14)%36)-18)|0,by=35+Math.abs(((T*9)%20)-10)|0;fr(g,bx,by,1,1,'#6fe06f');fr(g,307,by-1,1,4,'#6fe06f');fr(g,324,by-1,1,4,'#6fe06f')}
+    fr(g,329,35,3,3,'#5e3a22');fr(g,329,40,3,3,'#5e3a22');fr(g,305,33,22,1,'rgba(255,255,255,.25)');
+  }});
+  // lights + neon
+  S.over=g=>{g.save();g.globalCompositeOperation='lighter';
+    const flick=(Math.sin(T*13)>.96||R()<.03)?.15:1;
+    for(const [x,y,k] of [[110,108,1],[232,108,1],[172,186,flick],[300,196,1]]){const gr=g.createRadialGradient(x,y,0,x,y,80);gr.addColorStop(0,`rgba(255,248,225,${.11*k})`);gr.addColorStop(1,'rgba(255,248,225,0)');g.fillStyle=gr;g.fillRect(x-80,y-80,160,160)}
+    let gr=g.createRadialGradient(184,56,0,184,56,56);gr.addColorStop(0,'rgba(160,220,255,.14)');gr.addColorStop(1,'rgba(160,220,255,0)');g.fillStyle=gr;g.fillRect(124,0,120,112);
+    const on=Math.floor(T*6)%29!==0;
+    if(on){gr=g.createRadialGradient(260,232,0,260,232,34);gr.addColorStop(0,'rgba(255,80,170,.35)');gr.addColorStop(1,'rgba(255,80,170,0)');g.fillStyle=gr;g.fillRect(226,198,68,42)}
+    g.restore();txtC(g,'OPEN',260,230,on?'#ff6fb5':'#6a3a55');
+  };
+  S.zones=[{x:160,y:210,w:48,h:20,label:'EXIT',fn:leaveGrocery}];
+  addSpots(S,[
+    {id:'counter',x:50,y:162,seats:[[-10,0,'up'],[10,0,'up']]},
+    {x:184,y:70,seats:[[-14,-4,'up'],[0,0,'up'],[14,-4,'up']]},
+    {x:116,y:128,seats:[[0,-8],[0,8]]},{x:192,y:128,seats:[[-10,0],[10,0]]},{x:268,y:128,seats:[[0,-8],[0,8]]},
+    {x:308,y:184,seats:[[-10,0,'up'],[10,0,'up']]},{x:318,y:82,seats:[[-10,0,'up'],[8,2,'up']]},
+    {x:324,y:112,seats:[[0,-8,'right'],[0,8,'right']]},{x:136,y:200,seats:[[-6,0],[8,0]]},
+    {x:236,y:204,seats:[[-10,0],[10,0]]},{x:192,y:188,seats:[[-10,0],[10,0]]}]);
+  S.wander={x:100,y:56,w:240,h:160};
+  buildGrid(S);
+  return S;
+}
+
+/* ================= STATE ================= */
+let scene=null,town=null,G=null;
+const P={x:258,y:224,dir:'down',ph:-1,look:baseLook(),hold:null};
+function playerLook(){const L=Object.assign({},P.look);L.hat=save.eq.hat||(P.look.outfit==='staff'?'staffcap':null);L.glasses=save.eq.glasses;L.bag=save.eq.bag;L.hold=P.hold;return L}
+
+/* ================= INPUT ================= */
+const input={x:0,y:0,locked:false};let joyId=null,joyB={x:0,y:0},moved=false;const keys={};
+const joy=$('#joy'),knob=$('#knob');
+cv.addEventListener('pointerdown',e=>{beep(0,.001,'square',0);if(input.locked)return;joyId=e.pointerId;joyB={x:e.clientX,y:e.clientY};joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';knob.style.transform='translate(0,0)';joy.classList.remove('hidden');try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;let dx=e.clientX-joyB.x,dy=e.clientY-joyB.y;const d=Math.hypot(dx,dy),m=48;if(d>m){dx=dx/d*m;dy=dy/d*m}knob.style.transform=`translate(${dx}px,${dy}px)`;const k=Math.hypot(dx,dy)/m;input.x=k<.15?0:dx/m;input.y=k<.15?0:dy/m});
+const endJoy=()=>{joyId=null;input.x=input.y=0;joy.classList.add('hidden')};
+cv.addEventListener('pointerup',e=>{if(e.pointerId===joyId)endJoy()});cv.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)endJoy()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(['e',' ','enter'].includes(e.key.toLowerCase())&&!input.locked){e.preventDefault();doAction()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+function lock(b){input.locked=b;endJoy();if(b)$('#actionBtn').classList.add('hidden');curAct=null}
+const actBtn=$('#actionBtn');let curAct=null;
+actBtn.addEventListener('pointerdown',e=>{e.preventDefault();doAction()});
+function doAction(){if(curAct&&!input.locked){sfx.click();curAct.fn()}}
+function setAction(a){if(a===curAct)return;curAct=a;if(!a||input.locked){actBtn.classList.add('hidden');return}actBtn.textContent=a.label;actBtn.classList.toggle('soon',!!a.soon);actBtn.classList.remove('hidden')}
+
+/* ================= UI HELPERS ================= */
+let toastT=0;function toast(m,ms=2000){const t=$('#toast');t.innerHTML=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+const modalEl=$('#modal'),panel=$('#panel');
+function modal(html,bind){panel.innerHTML=html;modalEl.classList.remove('hidden');panel.scrollTop=0;lock(true);bind&&bind(panel)}
+function closeModal(){modalEl.classList.add('hidden');lock(false)}
+function fade(fn){const f=$('#fade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},270)}
+function floater(S,x,y,t,col){S.floaters.push({x,y,t,col,a:0})}
+function bindClose(p){p.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{sfx.click();closeModal()})}
+const head=(t)=>`<div class="ph"><h2 class="px">${t}</h2><button class="x" data-close>X</button></div>`;
+
+function soon(name,msg){modal(head(name)+`<div class="soon px">COMING SOON</div><p class="sub">${msg}</p><div class="btns"><button class="btn" data-close>OK</button></div>`,bindClose)}
+const TOPICS=['Your favourite food','A place you want to visit','Your dream job','The best day of your life','A gadget you can\'t live without','A movie you love','Healthy habits','Your best friend'];
+function readTopic(){const d=new Date();toast('<span class="px" style="font-size:10px">TODAY\'S TOPIC</span><br>'+TOPICS[(d.getDate()+d.getMonth())%TOPICS.length],2600)}
+
+/* ---- LEVEL ---- */
+function openLevel(){
+  let lv=save.level;
+  modal(head('ENGLISH CENTER')+`<p class="sub">Choose your level. Flash cards and grocery dialogues follow it.</p>
+  <div class="lvbig px" id="lvNum"></div><div class="lvband px" id="lvBand"></div>
+  <div class="lvrow"><button id="lvM">-</button><input type="range" min="1" max="20" id="lvR"><button id="lvP">+</button></div>
+  <div class="bands">${BANDS.map(b=>`<span data-b="${b[0]}">${b[0]}</span>`).join('')}</div>
+  <div class="btns"><button class="btn" id="lvS">SAVE LEVEL</button></div>`,p=>{
+    bindClose(p);const r=p.querySelector('#lvR');
+    const upd=()=>{const b=bandOf(lv);r.value=lv;p.querySelector('#lvNum').textContent=lv;p.querySelector('#lvBand').innerHTML=b[0]+' · '+b[1].toUpperCase()+'<br><span style="color:#8a7a6a;font-size:9px">LEVELS '+b[2]+'-'+b[3]+'</span>';p.querySelectorAll('[data-b]').forEach(s=>s.classList.toggle('on',s.dataset.b===b[0]))};
+    r.oninput=()=>{lv=+r.value;upd()};p.querySelector('#lvM').onclick=()=>{lv=Math.max(1,lv-1);sfx.tick();upd()};p.querySelector('#lvP').onclick=()=>{lv=Math.min(20,lv+1);sfx.tick();upd()};
+    p.querySelector('#lvS').onclick=()=>{save.level=lv;persist();hud();sfx.good();closeModal();const b=bandOf(lv);toast('Level set to '+lv+' ('+b[0]+' '+b[1]+')')};upd();
+  });
+}
+
+/* ---- STUDY ---- */
+function wordsOf(band,topic){return VOCAB[band][topic].map(s=>{const [w,pos,def,ex]=s.split('|');return {w,pos,def,ex,key:band+'|'+topic+'|'+w}})}
+function speak(w){try{const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function openStudy(){
+  const b=bandOf(save.level),topics=Object.keys(VOCAB[b[0]]);
+  modal(head('STUDY ROOM')+`<p class="sub">Level ${save.level} · ${b[0]} ${b[1]}. Learn 5 new words, then pass a quick quiz (4/5) to earn coins.</p>
+  ${topics.map(t=>{const ws=wordsOf(b[0],t),n=ws.filter(w=>save.learned[w.key]).length;return `<button class="row" data-t="${esc(t)}"><span>${esc(t)}</span><span class="cnt">${n===ws.length?'DONE ':''}${n}/${ws.length}</span></button>`}).join('')}
+  <p class="sub" style="font-size:18px;margin-bottom:0">Change your level at the English Center.</p>`,p=>{bindClose(p);p.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{sfx.click();startCards(b[0],el.dataset.t)})});
+}
+function startCards(band,topic){
+  const ws=wordsOf(band,topic),fresh=shuffle(ws.filter(w=>!save.learned[w.key]));
+  const sess=fresh.slice(0,5);const newCount=sess.length;
+  if(sess.length<5)sess.push(...shuffle(ws.filter(w=>save.learned[w.key])).slice(0,5-sess.length));
+  let i=0,back=false;
+  const show=()=>{const w=sess[i];
+    panel.innerHTML=head(esc(topic).toUpperCase())+`<div class="dots">${sess.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+    <p class="sub" style="text-align:center;margin:6px 0">Card ${i+1} of 5${save.learned[w.key]?' · review':' · new word'}</p>
+    <div class="card ${back?'back':''}" id="card">${'speechSynthesis' in window?'<button class="speak" id="spk">SAY</button>':''}
+      ${back?`<div class="def">${esc(w.def)}</div><div class="ex">"${esc(w.ex)}"</div>`:`<div class="word">${esc(w.w)}</div><div class="pos">${esc(w.pos).toUpperCase()}</div>`}
+      <div class="tap">TAP TO FLIP</div></div>
+    <div class="btns"><button class="btn alt" id="prev" ${i===0?'disabled style="opacity:.4"':''}>BACK</button><button class="btn" id="next">${i===4?'START QUIZ':'NEXT'}</button></div>`;
+    bindClose(panel);
+    const card=panel.querySelector('#card');
+    card.onclick=e=>{if(e.target.id==='spk')return;sfx.tick();card.classList.add('flip');setTimeout(()=>{back=!back;show()},120)};
+    const spk=panel.querySelector('#spk');if(spk)spk.onclick=e=>{e.stopPropagation();speak(w.w)};
+    panel.querySelector('#next').onclick=()=>{sfx.click();if(i===4)quiz(band,topic,sess,newCount);else{i++;back=false;show()}};
+    panel.querySelector('#prev').onclick=()=>{if(i>0){sfx.click();i--;back=false;show()}};
+  };
+  show();
+}
+function quiz(band,topic,sess,newCount){
+  const qs=shuffle(sess);let qi=0,score=0;
+  const ask=()=>{const q=qs[qi],opts=shuffle([q,...shuffle(sess.filter(w=>w!==q)).slice(0,3)]);
+    panel.innerHTML=head('QUIZ '+(qi+1)+'/5')+`<p class="sub">Which word matches this meaning?</p><div class="qdef">${esc(q.def)}</div>${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.w)}</button>`).join('')}`;
+    bindClose(panel);let done=false;
+    panel.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;done=true;const o=opts[+b.dataset.k];if(o===q){score++;b.classList.add('ok');sfx.good()}else{b.classList.add('no');sfx.bad();panel.querySelectorAll('.opt').forEach(x=>{if(opts[+x.dataset.k]===q)x.classList.add('ok')})}
+      setTimeout(()=>{qi++;if(qi<5)ask();else result()},850)});
+  };
+  const result=()=>{
+    const pass=score>=4;let reward=0;
+    if(pass){reward=newCount>0?newCount*2:2;sess.forEach(w=>save.learned[w.key]=1);addCoins(reward);sfx.win()}else sfx.bad();
+    panel.innerHTML=head(pass?'WELL DONE!':'SO CLOSE!')+`<div class="stars">${'★'.repeat(score)}<span style="color:#cfc4ae">${'★'.repeat(5-score)}</span></div>
+      <p class="sub" style="text-align:center;margin-top:10px">You scored ${score}/5.${pass?'':' You need 4 to pass.'}</p>
+      ${pass?`<div class="big px"><span class="coin"></span>+${reward} COINS</div>`:''}
+      <div class="btns">${pass?'<button class="btn" id="more">STUDY MORE</button>':'<button class="btn" id="retry">TRY QUIZ AGAIN</button><button class="btn teal" id="review">REVIEW CARDS</button>'}<button class="btn alt" data-close>CLOSE</button></div>`;
+    bindClose(panel);
+    const m=panel.querySelector('#more');if(m)m.onclick=()=>{sfx.click();openStudy()};
+    const r=panel.querySelector('#retry');if(r)r.onclick=()=>{sfx.click();quiz(band,topic,sess,newCount)};
+    const v=panel.querySelector('#review');if(v)v.onclick=()=>{sfx.click();reviewCards(band,topic,sess,newCount)};
+  };
+  ask();
+}
+function reviewCards(band,topic,sess,newCount){let i=0,back=false;const show=()=>{const w=sess[i];
+  panel.innerHTML=head('REVIEW')+`<div class="dots">${sess.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><div class="card ${back?'back':''}" id="card">${back?`<div class="def">${esc(w.def)}</div><div class="ex">"${esc(w.ex)}"</div>`:`<div class="word">${esc(w.w)}</div><div class="pos">${esc(w.pos).toUpperCase()}</div>`}<div class="tap">TAP TO FLIP</div></div><div class="btns"><button class="btn" id="next">${i===4?'QUIZ AGAIN':'NEXT'}</button></div>`;
+  bindClose(panel);panel.querySelector('#card').onclick=()=>{sfx.tick();back=!back;show()};panel.querySelector('#next').onclick=()=>{sfx.click();if(i===4)quiz(band,topic,sess,newCount);else{i++;back=false;show()}}};show()}
+
+/* ---- SHOP ---- */
+const ITEMS=[
+ {id:'cap',slot:'hat',name:'Red Cap',price:20},{id:'beanie',slot:'hat',name:'Beanie',price:30},{id:'bucket',slot:'hat',name:'Bucket Hat',price:40},{id:'party',slot:'hat',name:'Party Hat',price:50},{id:'cowboy',slot:'hat',name:'Cowboy Hat',price:70},{id:'crown',slot:'hat',name:'Crown',price:120},
+ {id:'round',slot:'glasses',name:'Round Glasses',price:20},{id:'shades',slot:'glasses',name:'Sunglasses',price:35},{id:'3d',slot:'glasses',name:'3D Glasses',price:50},{id:'star',slot:'glasses',name:'Star Shades',price:75},
+ {id:'bag_red',slot:'bag',name:'Red Backpack',price:25},{id:'bag_yellow',slot:'bag',name:'Yellow Backpack',price:40},{id:'bag_rocket',slot:'bag',name:'Rocket Pack',price:100}];
+const SLOTN={hat:'HATS',glasses:'GLASSES',bag:'BACKPACKS'};
+function iconFor(cnv,it){const g=cnv.getContext('2d');g.clearRect(0,0,24,24);const L=Object.assign(baseLook(),{hat:null,glasses:null,bag:null});L[it.slot]=it.id;if(it.slot==='hat')drawChar(g,12,35,L,'down',-1,false,0,0);else if(it.slot==='glasses')drawChar(g,12,32,L,'down',-1,false,0,0);else drawChar(g,12,25,L,'up',-1,false,0,0)}
+function openShop(){
+  const render=()=>{
+    panel.innerHTML=head('MARKET SHOP')+`<div class="shop-top"><canvas id="shPrev" width="32" height="34"></canvas><div><div class="coinline px"><span class="coin"></span>${save.coins}</div><p class="sub" style="margin-bottom:0">Tap an item to buy it. Tap again to wear it or take it off. Earn coins by studying and in the Grocery.</p></div></div>
+    ${['hat','glasses','bag'].map(slot=>`<h3 class="px">${SLOTN[slot]}</h3><div class="grid">${ITEMS.filter(i=>i.slot===slot).map(i=>{const own=save.owned.includes(i.id),on=save.eq[slot]===i.id;return `<button class="item ${on?'on':''} ${own?'own':''}" data-id="${i.id}"><canvas width="24" height="24" data-icon="${i.id}"></canvas><span>${i.name}</span><b>${on?'WEARING':own?'OWNED':'<span class="coin"></span>'+i.price}</b></button>`}).join('')}</div>`).join('')}`;
+    bindClose(panel);
+    const pv=panel.querySelector('#shPrev').getContext('2d');pv.clearRect(0,0,32,34);drawChar(pv,16,31,playerLook(),'down',-1,false,T,0);
+    panel.querySelectorAll('[data-icon]').forEach(c=>iconFor(c,ITEMS.find(i=>i.id===c.dataset.icon)));
+    panel.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const it=ITEMS.find(i=>i.id===b.dataset.id);const st=panel.scrollTop;
+      if(save.owned.includes(it.id)){save.eq[it.slot]=save.eq[it.slot]===it.id?null:it.id;sfx.click()}
+      else if(save.coins>=it.price){save.coins-=it.price;save.owned.push(it.id);save.eq[it.slot]=it.id;sfx.coin();hud();toast('You bought the '+it.name+'!',1400)}
+      else{sfx.bad();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast('You need '+(it.price-save.coins)+' more coins',1400);return}
+      persist();render();panel.scrollTop=st});
+  };
+  modal('',()=>render());
+}
+
+/* ================= GROCERY FLOW ================= */
+function enterGrocery(){
+  fade(()=>{
+    const S=buildGrocery();scene=S;P.x=184;P.y=206;P.dir='up';P.hold=null;
+    $('#crt').classList.remove('hidden');lock(true);
+    roleSplash(idx=>{setupGrocery(S,idx===0?'staff':'customer');lock(false)});
+  });
+}
+function leaveGrocery(){fade(()=>{scene=town;G=null;P.look=baseLook();P.hold=null;P.x=592;P.y=142;P.dir='down';$('#crt').classList.add('hidden');$('#mission').classList.add('hidden');$('#roleChip').classList.add('hidden')})}
+function roleSplash(cb){
+  const sp=$('#splash'),top=$('#spTop'),bot=$('#spBot'),res=$('#spResult');
+  sp.classList.remove('hidden');res.classList.add('hidden');[top,bot].forEach(h=>h.classList.remove('lit','dim','chosen'));
+  const drawPrev=(el,L)=>{const g=el.querySelector('canvas').getContext('2d');g.clearRect(0,0,32,36);drawChar(g,16,33,L,'down',-1,false,0,0)};
+  const base=baseLook();
+  drawPrev(top,Object.assign({},base,{outfit:'staff',vest:'#c8483a',hat:save.eq.hat||'staffcap',glasses:save.eq.glasses,hold:'rb'}));
+  drawPrev(bot,Object.assign({},base,{outfit:'wind',w:['#7b5bb5','#3aa59a','#f0c23a'],hat:save.eq.hat,glasses:save.eq.glasses,hold:'monster'}));
+  const final=R()<.5?0:1,N=15+final;let k=0;
+  const step=()=>{k++;const idx=(k-1)%2;top.classList.toggle('lit',idx===0);bot.classList.toggle('lit',idx===1);sfx.tick();
+    if(k<N)setTimeout(step,60+k*k*1.1);
+    else setTimeout(()=>{const ch=final===0?top:bot,ot=final===0?bot:top;ch.classList.remove('lit');ch.classList.add('chosen');ot.classList.add('dim');sfx.win();
+      res.innerHTML='YOU ARE THE<br>'+(final===0?'STAFF!':'CUSTOMER!');res.classList.remove('hidden');
+      setTimeout(()=>{sp.classList.add('hidden');cb(final)},1900)},250);
+  };
+  setTimeout(step,500);
+}
+function setupGrocery(S,role){
+  G={role,sold:0,need:3,done:false,used:[],S};
+  P.look=Object.assign(baseLook(),role==='staff'?{outfit:'staff',vest:'#c8483a',pants:'#2e2e3a'}:{outfit:'wind',w:['#7b5bb5','#3aa59a','#f0c23a'],pants:'#4a6a9a'});
+  if(role==='staff'){P.x=44;P.y=126;P.dir='down'}else{P.x=184;P.y=206;P.dir='up'}
+  S.npcs=[];const seats=shuffle(allSeats(S).filter(s=>s.spot.id!=='counter'||role==='staff'));
+  const roam=(look,o)=>{const s=seats.find(s=>!s.occ);const n=mkNPC(0,0,look,o);seatNPC(S,n,s);S.npcs.push(n);return n};
+  if(role==='staff'){for(let i=0;i<6;i++){const n=roam(custLook(),{role:'customer'});if(i<3)n.target=true}roam(staffLook(),{role:'staff'})}
+  else{const cash=mkNPC(44,136,staffLook(),{static:true,role:'staff',target:true,name:pick(['Gary','Donna','Rick','Tina'])});S.npcs.push(cash);S.spots.find(s=>s.id==='counter').host=cash;G.cashier=cash;roam(staffLook(),{role:'staff'});for(let i=0;i<4;i++)roam(custLook(),{role:'customer'})}
+  const rc=$('#roleChip');rc.textContent=role==='staff'?'STAFF':'CUSTOMER';rc.classList.remove('hidden');
+  showMission();
+  setTimeout(()=>{if(G&&G.S===S)$('#mHint').classList.add('hidden')},9000);
+}
+function showMission(){
+  if(!G)return;const m=$('#mission');m.classList.remove('hidden');if(G.sold===0)$('#mHint').classList.remove('hidden');
+  if(G.role==='staff'){$('#mText').textContent=`Sell RED BULL to customers who want Monster (${G.sold}/${G.need})`;$('#mHint').textContent='Find customers with a ? and tap TALK'}
+  else{$('#mText').textContent='Buy a MONSTER. Don\'t accept Red Bull!';$('#mHint').textContent='Talk to the cashier (!) at the counter'}
+}
+function talkTo(n){
+  const reg=save.level<=8?'basic':'adv',pool=CONVOS[G.role][reg];
+  let idx=[...pool.keys()].filter(i=>!G.used.includes(i));if(!idx.length){G.used=[];idx=[...pool.keys()]}
+  const i=pick(idx);G.used.push(i);
+  n.busy=true;n.dir=faceTo(n.x,n.y,P.x,P.y);P.dir=faceTo(P.x,P.y,n.x,n.y);
+  startDialogue(n,pool[i],ok=>{n.busy=false;n.talk=false;G.role==='staff'?staffResult(n,ok):custResult(n,ok)});
+}
+function staffResult(n,ok){
+  const S=G.S;
+  if(ok){G.sold++;addCoins(5);floater(S,n.x,n.y-34,'+5','#ffd84a');n.target=false;n.look.hold='rb';sfx.coin();if(G.sold>=G.need){G.done=true;setTimeout(()=>missionComplete(15),700)}}
+  else{n.target=false;n.angry=T+2.5;sfx.bad();setTimeout(()=>{if(scene!==S||G.done)return;const c=S.npcs.filter(m=>m.role==='customer'&&!m.target&&!m.look.hold&&m!==n);const m=c.length?pick(c):n;m.target=true;toast('Another customer wants a Monster!',1600)},2500)}
+  showMission();
+}
+function custResult(n,ok){
+  if(ok){P.hold='monster';addCoins(15);floater(G.S,P.x,P.y-34,'+15','#ffd84a');G.done=true;sfx.coin();setTimeout(()=>missionComplete(15),800)}
+  else{n.cool=T+1.5;toast('No Monster yet. Talk to the cashier again!',2000)}
+}
+function missionComplete(coins){
+  const staff=G.role==='staff';
+  modal(`<div class="ph"><h2 class="px">MISSION COMPLETE!</h2></div><div class="stars">★★★</div>
+  <p class="sub" style="text-align:center;margin-top:12px">${staff?'You sold 3 Red Bulls. Great sales talk!':'You got your Monster. Well done for staying firm and polite!'}</p>
+  <div class="big px"><span class="coin"></span>+${coins} COINS</div>
+  <div class="btns"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="toTown">BACK TO TOWN</button></div>`,p=>{
+    p.querySelector('#again').onclick=()=>{sfx.click();modalEl.classList.add('hidden');$('#mission').classList.add('hidden');enterGrocery()};
+    p.querySelector('#toTown').onclick=()=>{sfx.click();closeModal();leaveGrocery()};
+  });
+}
+
+/* ---- DIALOGUE ---- */
+let DLG=null;
+function startDialogue(npc,cvs,done){
+  lock(true);DLG={npc,cv:cvs,turn:0,good:0,done,ti:0};
+  const pc=$('#dlPortrait').getContext('2d');pc.clearRect(0,0,28,28);drawChar(pc,14,37,npc.look,'down',-1,false,0,0);
+  $('#dlName').textContent=(npc.role==='staff'?'CASHIER':'CUSTOMER')+' · '+npc.name.toUpperCase();
+  $('#dialog').classList.remove('hidden');showTurn();
+}
+function typeText(el,s,cb){clearInterval(DLG.ti);el.textContent='';let i=0;const fin=()=>{clearInterval(DLG.ti);el.textContent=s;el.onclick=null;cb&&cb()};el.onclick=fin;DLG.ti=setInterval(()=>{i+=2;el.textContent=s.slice(0,i);if(i%6===0)beep(280+R()*80,.02,'square',.012);if(i>=s.length)fin()},26)}
+function dlBtn(t,cls,fn){const b=document.createElement('button');b.className='opt '+cls;b.textContent=t;b.onclick=fn;$('#dlOpts').appendChild(b);return b}
+function showTurn(){const tr=DLG.cv.turns[DLG.turn];$('#dlFb').className='hidden';$('#dlOpts').innerHTML='';DLG.npc.talk=true;
+  typeText($('#dlText'),tr.npc,()=>{DLG.npc.talk=false;shuffle(tr.o).forEach(o=>dlBtn(o[1],'',()=>choose(o)))})}
+function choose(o){
+  const [k,t,fb]=o;$('#dlOpts').innerHTML='';$('#dlText').innerHTML='<span class="you">YOU: </span>'+esc(t);
+  const f=$('#dlFb');f.className=k;f.textContent=(k==='g'?'GREAT! ':k==='w'?'ALMOST. ':'OOPS! ')+fb;
+  if(k==='g'){DLG.good++;sfx.good()}else if(k==='f')sfx.bad();else sfx.click();
+  const end=k==='f'||DLG.turn>=DLG.cv.turns.length-1;
+  dlBtn(end?'SEE RESULT':'NEXT','next',()=>{sfx.click();if(end)finish(k!=='f'&&DLG.good>=DLG.cv.need);else{DLG.turn++;showTurn()}});
+}
+function finish(ok){$('#dlOpts').innerHTML='';const f=$('#dlFb');DLG.npc.talk=true;
+  typeText($('#dlText'),ok?DLG.cv.win:DLG.cv.lose,()=>{DLG.npc.talk=false;f.className=ok?'g':'f';f.textContent=ok?'SUCCESS! You used polite, clear English.':`Try again. You needed ${DLG.cv.need} great answers and no fails (you got ${DLG.good}).`;
+    dlBtn(ok?'GREAT!':'OK','next',()=>{$('#dialog').classList.add('hidden');const d=DLG.done;DLG=null;lock(false);d(ok)})})}
+
+/* ================= UPDATE ================= */
+function moveP(dx,dy){const S=scene;if(!blockedAt(S,P.x+dx,P.y))P.x+=dx;if(!blockedAt(S,P.x,P.y+dy))P.y+=dy}
+function updNPC(S,n,dt){
+  if(n.busy){n.ph=-1;return}
+  if(n.static){n.ph=-1;if(n.selfTalk){if(T>n.nextTalk){n.talkUntil=T+rnd(1.5,3);n.nextTalk=T+rnd(4,9)}n.talk=T<n.talkUntil}else n.talk=!!n.hostTalk;return}
+  if(n.state==='walk'){
+    n.talk=false;const p=n.path[0];
+    if(!p){arrive(n);return}
+    const dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy);
+    if(S.cars.length&&n.y>150&&n.y<204){for(const c of S.cars){if(Math.abs(c.x-n.x)<26&&Math.abs(c.y-n.y)<16){n.ph=-1;return}}}
+    const st=n.speed*dt;
+    if(d<=st){n.x=p.x;n.y=p.y;n.path.shift();if(!n.path.length)arrive(n)}
+    else{n.x+=dx/d*st;n.y+=dy/d*st;n.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
+    n.ph=(n.ph<0?0:n.ph)+dt*7;
+  }else{n.ph=-1;n.timer-=dt;if(n.timer<=0)nextGoal(S,n)}
+}
+function arrive(n){n.ph=-1;if(n.seat){n.state='at';n.dir=n.seat.face;n.timer=rnd(8,20)}else{n.state='idle';n.timer=rnd(1,4)}}
+function nextGoal(S,n){
+  if(n.seat){n.seat.occ=null;n.seat=null}n.talk=false;
+  let tx,ty;const seat=R()<.8?freeSeat(S):null;
+  if(seat){seat.occ=n;n.seat=seat;tx=seat.x;ty=seat.y}else{const p=randomFree(S);tx=p.x;ty=p.y}
+  const path=findPath(S,n.x,n.y,tx,ty);
+  if(path&&path.length){n.path=path;n.state='walk'}else{if(seat){seat.occ=null;n.seat=null}n.state='idle';n.timer=rnd(1,3)}
+}
+function updSpots(S){
+  for(const sp of S.spots){
+    const here=sp.seats.filter(s=>s.occ&&s.occ.state==='at'&&!s.occ.busy).map(s=>s.occ);
+    if(sp.host){sp.host.hostTalk=false;if(here.length&&!sp.host.busy)here.push(sp.host)}
+    if(here.length>=2){if(T>sp.next||!here.includes(sp.speaker)){sp.speaker=pick(here);sp.next=T+rnd(1.3,3.2)}for(const n of here){n.talk=n===sp.speaker;if(n===sp.host)n.hostTalk=n.talk}}
+    else for(const n of here)if(n!==sp.host)n.talk=false;
+  }
+}
+function updCars(S,dt){
+  for(const c of S.cars){
+    const front=c.x+c.dir*15;let blocked=false,byP=false;
+    for(const ch of [P,...S.npcs]){const lane=ch.y>=154&&ch.y<178?0:(ch.y>=178&&ch.y<204?1:-1);if(lane!==c.lane)continue;const ah=(ch.x-front)*c.dir;if(ah>-8&&ah<24){blocked=true;byP=ch===P;break}}
+    for(const o of S.cars)if(o!==c&&o.lane===c.lane){const gap=(o.x-c.x)*c.dir;if(gap>0&&gap<40)blocked=true}
+    c.v+=((blocked?0:c.max)-c.v)*Math.min(1,dt*(blocked?9:1.5));c.x+=c.v*c.dir*dt;
+    if(c.dir<0&&c.x<-30)c.x=S.W+30;if(c.dir>0&&c.x>S.W+30)c.x=-30;
+    if(blocked&&byP){c.wait=(c.wait||0)+dt;if(c.wait>1.6&&!c.honked){c.honked=true;floater(S,c.x,c.y-18,'BEEP!','#ffffff');sfx.honk()}}else{c.wait=0;c.honked=false}
+  }
+}
+function update(dt){
+  const S=scene;if(!S)return;
+  let vx=input.x,vy=input.y;
+  if(joyId===null){const kx=(keys['arrowright']||keys['d']?1:0)-(keys['arrowleft']||keys['a']?1:0),ky=(keys['arrowdown']||keys['s']?1:0)-(keys['arrowup']||keys['w']?1:0);if(kx||ky){vx=kx;vy=ky}}
+  if(input.locked){vx=vy=0}
+  const m=Math.hypot(vx,vy);
+  if(m>.12){const k=Math.min(1,m),sp=64*k;moveP(vx/m*sp*dt,vy/m*sp*dt);P.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?'right':'left'):(vy>0?'down':'up');P.ph=(P.ph<0?0:P.ph)+dt*9*Math.max(.5,k);if(!moved){moved=true;$('#hint').classList.add('hidden')}}
+  else P.ph=-1;
+  for(const n of S.npcs)updNPC(S,n,dt);
+  updSpots(S);updCars(S,dt);
+  for(const f of S.floaters)f.a+=dt;S.floaters=S.floaters.filter(f=>f.a<1.3);
+  // interaction
+  let act=null;
+  if(!input.locked){
+    if(G&&S===G.S&&!G.done){let best=30;for(const n of S.npcs){n.talkable=n.target&&!n.busy&&!(n.cool>T);if(n.talkable){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<best){best=d;act={label:'TALK',fn:()=>talkTo(n),n}}}}}
+    else for(const n of S.npcs)n.talkable=false;
+    if(!act)for(const z of S.zones)if(P.x>z.x&&P.x<z.x+z.w&&P.y>z.y&&P.y<z.y+z.h){act=z;break}
+    if(act&&act.n){if(!curAct||curAct.n!==act.n)setAction(act)}else setAction(act);
+  }
+}
+
+/* ================= RENDER ================= */
+function tagPlate(c,x,y,t,col,fg=INK){x=Math.round(x);y=Math.round(y);const w=txtW(t)+6,X=x-(w>>1);fr(c,X-1,y-1,w+2,9,INK);fr(c,X,y,w,7,col);txt(c,t,X+3,y+1,fg);fr(c,x-1,y+8,3,1,INK);fr(c,x,y+9,1,1,INK)}
+function bubble(c,x,y){x=Math.round(x);y=Math.round(y);const bx=x+3,by=y-32;fr(c,bx-1,by-1,13,9,INK);fr(c,bx,by,11,7,'#ffffff');const k=Math.floor(T*3)%4;for(let i=0;i<3;i++)if(k===0||i<k)fr(c,bx+2+i*3,by+3,2,2,INK);fr(c,bx-1,by+8,3,2,INK);fr(c,bx,by+7,2,1,'#ffffff')}
+function drawCar(c,k){const x=Math.round(k.x),y=Math.round(k.y),d=k.dir;
+  fr(c,x-14,y-1,28,2,'rgba(0,0,0,.25)');fr(c,x-15,y-13,30,12,INK);fr(c,x-14,y-12,28,10,k.col);fr(c,x-14,y-12,28,1,shade(k.col,.3));fr(c,x-14,y-4,28,2,shade(k.col,-.25));
+  fr(c,x-8,y-11,16,6,INK);fr(c,x-7,y-10,14,4,'#2e3a48');fr(c,x-6,y-10,3,2,'#9fc3dc');fr(c,x+(d>0?4:-8),y-10,4,4,'#4a6078');
+  fr(c,x-11,y-3,5,3,INK);fr(c,x+6,y-3,5,3,INK);fr(c,x+(d>0?12:-14),y-8,2,2,'#f6e7a6');fr(c,x+(d>0?-14:12),y-8,2,2,'#d8443a')}
+function render(){
+  const S=scene;if(!S)return;
+  ctx.fillStyle=S.bgColor;ctx.fillRect(0,0,VW,VH);
+  const cx=Math.round(S.W<VW?(S.W-VW)/2:clamp(P.x-VW/2,0,S.W-VW)),cy=Math.round(S.H<VH?(S.H-VH)/2:clamp(P.y-12-VH/2,0,S.H-VH));
+  ctx.save();ctx.translate(-cx,-cy);
+  ctx.drawImage(S.bg,0,0);
+  S.under&&S.under(ctx);
+  const list=[];for(const o of S.objs)list.push(o);for(const n of S.npcs)list.push({y:n.y,n});list.push({y:P.y,n:P,pl:true});for(const k of S.cars)list.push({y:k.y,car:k});
+  list.sort((a,b)=>a.y-b.y);
+  for(const e of list){if(e.n){const n=e.n;drawChar(ctx,n.x,n.y,e.pl?playerLook():n.look,n.dir,n.ph,n.talk,T,n.seed||0,e.pl)}else if(e.car)drawCar(ctx,e.car);else e.draw(ctx)}
+  S.over&&S.over(ctx);
+  const bob=Math.round(Math.sin(T*5)*1.5);
+  for(const t of S.tags)tagPlate(ctx,t.x,t.y+Math.round(Math.sin(T*3+t.x)*1.2),t.t,t.c);
+  for(const n of S.npcs){if(n.talk)bubble(ctx,n.x,n.y);
+    if(n.talkable)tagPlate(ctx,n.x,n.y-41+bob,G&&G.role==='staff'?'?':'!',G&&G.role==='staff'?'#ffffff':'#ffd84a',G&&G.role==='staff'?'#c8483a':INK);
+    else if(n.angry>T)tagPlate(ctx,n.x,n.y-41,'!','#d8443a','#ffffff')}
+  tagPlate(ctx,P.x,P.y-42+bob,'YOU','#ffd84a');
+  for(const f of S.floaters){const y=Math.round(f.y-f.a*14);txtC(ctx,f.t,f.x+1,y+1,INK,1);txtC(ctx,f.t,f.x,y,f.col,1)}
+  ctx.restore();
+}
+
+/* ================= BOOT ================= */
+function resize(){const w=innerWidth,h=innerHeight;SCALE=Math.max(2,Math.floor(Math.min(w,h)/180));VW=Math.ceil(w/SCALE);VH=Math.ceil(h/SCALE);cv.width=VW;cv.height=VH;cv.style.width=VW*SCALE+'px';cv.style.height=VH*SCALE+'px';ctx.imageSmoothingEnabled=false}
+addEventListener('resize',resize);
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
+function boot(){resize();hud();setTimeout(()=>$('#hint').classList.add('hidden'),9000);town=buildTown();scene=town;requestAnimationFrame(frame);if(innerHeight>innerWidth*1.2)setTimeout(()=>toast('Tip: turn your phone sideways for the best view',2600),900)}
+Promise.race([Promise.all([document.fonts.load('12px PS2P'),document.fonts.load('20px VT')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(boot);
+window.ET={get scene(){return scene},P,enterGrocery,openStudy,openShop,openLevel,save,get G(){return G},talkTo};
+</script>
+</body>
+</html>
