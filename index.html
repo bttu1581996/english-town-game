@@ -65,7 +65,7 @@ button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color
 .dots i{width:12px;height:12px;border:2px solid var(--ink);background:var(--cream)}.dots i.on{background:var(--teal)}
 .qdef{font-size:20px;background:#fffaf0;border:3px solid var(--ink);padding:12px;margin:6px 0 12px;line-height:1.3}
 .opt{display:block;width:100%;font:19px 'Read',monospace;background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px;margin-bottom:8px;cursor:pointer;color:var(--ink);text-align:center}
-.opt.ok{background:#8fdc8a}.opt.no{background:#f08a80}
+.opt.ok{background:#8fdc8a}.opt.vopt{text-align:left;font-size:18px}.opt.vopt.on{background:#bfe8a8}.opt.no{background:#f08a80}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 h3{font-size:12px;margin:14px 0 8px}
 .big{font-size:16px;text-align:center;display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0}
@@ -132,6 +132,8 @@ body{-webkit-font-smoothing:antialiased}
 .gmo{gap:2px}
 .sbar{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .sbar .btn{font-size:11px;padding:9px 10px}
+.vbox{display:flex;justify-content:center;margin-top:8px}.vbox:empty{display:none}
+.vpick{font:10px 'PS2P',monospace;background:var(--cream);color:var(--ink);border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:6px;max-width:100%;cursor:pointer}
 .chk{margin-top:10px;padding:8px 10px;border:3px solid var(--ink);background:var(--cream);text-align:center;font-size:19px;line-height:1.3;min-height:24px}
 .chk.ok{background:#bfe8a8}.chk.mid{background:#ffe9a0}.chk.no{background:#f4b4a8}.chk.rec{background:#ffd0d0}
 .mem{display:flex;align-items:center;gap:10px;background:var(--cream);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;margin:8px 0;font-size:20px}
@@ -184,7 +186,7 @@ body{-webkit-font-smoothing:antialiased}
 <div id="crt" class="hidden"></div>
 <div id="hud">
   <div class="hud-l"><div class="chip" id="coinChip"><span class="coin"></span><span id="coins">0</span></div><button class="chip hidden" id="tierChip" aria-label="Level"></button><div class="chip hidden" id="roleChip"></div></div>
-  <div class="hud-r"><button class="chip" id="emoBtn" aria-label="Emotes">&#128512;</button><button class="chip mus" id="musBtn" aria-label="Music">&#9835;</button></div>
+  <div class="hud-r"><button class="chip" id="voiceBtn" aria-label="Voice">&#128483;&#65039;</button><button class="chip" id="emoBtn" aria-label="Emotes">&#128512;</button><button class="chip mus" id="musBtn" aria-label="Music">&#9835;</button></div>
 </div>
 <div id="mission" class="hidden"><div class="ml px">MISSION</div><div id="mText"></div><div id="mHint"></div></div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
@@ -973,15 +975,46 @@ const head=(t)=>`<div class="ph"><h2 class="px">${t}</h2><button class="x" data-
 const TOPICS=['Your favourite food','A place you want to visit','Your dream job','The best day of your life','A gadget you can\'t live without','A movie you love','Healthy habits','Your best friend'];
 
 /* ---- FLIP CARDS (opened from each room's Word Board) ---- */
-function speak(w,rate){try{const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=rate||.85;const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* ---- SAY voice: English voices only, most natural first; the player's choice is kept in save.voice ---- */
+let VOICES=[];
+const BADV=/compact|espeak|novelty|zarvox|bad news|good news|bells|bubbles|cellos|whisper|albert|fred|junior|ralph|trinoids|boing|jester|organ|superstar|wobble|kathy|hysterical|deranged|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i;
+function voiceScore(v){const n=v.name;let s=0;
+  if(/natural|neural/i.test(n))s+=50;          // Edge: "Microsoft Aria Online (Natural)"
+  if(/^google/i.test(n))s+=35;                  // Chrome: "Google US English"
+  if(/premium|enhanced|siri/i.test(n))s+=30;    // Apple downloaded voices
+  if(/online/i.test(n))s+=10;
+  if(/^en[-_]US/i.test(v.lang))s+=8;else if(/^en[-_]GB/i.test(v.lang))s+=6;else if(/^en[-_](AU|CA|IE)/i.test(v.lang))s+=3;
+  if(BADV.test(n))s-=80;
+  return s}
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)&&!BADV.test(v.name)).sort((a,b)=>voiceScore(b)-voiceScore(a))}catch(e){VOICES=[]}return VOICES}
+function pickVoice(){if(!VOICES.length)loadVoices();return VOICES.find(v=>v.voiceURI===save.voice)||VOICES[0]||null}
+const ACC={US:'US',GB:'UK',AU:'AU',CA:'CA',IE:'IE',IN:'IN',NZ:'NZ',ZA:'ZA'};
+function voiceLabel(v){const r=(v.lang.split(/[-_]/)[1]||'').toUpperCase();
+  let n=v.name.replace(/^(Microsoft|Google|Apple)\s+/i,'').replace(/\s*-\s*English.*$/i,'').replace(/\s*\((Natural|Enhanced|Premium)\)/ig,'').replace(/\s*Online/i,'').trim();
+  if(/^(US|UK) English/i.test(n))n='Google '+n;
+  return n+(ACC[r]&&!n.includes(ACC[r])?' ('+ACC[r]+')':'')+(voiceScore(v)>=30?' ★':'')}
+function voicePickHTML(){if(VOICES.length<2)return'';const cur=pickVoice();
+  return `<select class="vpick" id="vPick" aria-label="Voice">${VOICES.map(v=>`<option value="${esc(v.voiceURI)}" ${v===cur?'selected':''}>${esc(voiceLabel(v))}</option>`).join('')}</select>`}
+/* main-screen VOICE button: a list of voices, tap one to choose it and hear it */
+function openVoiceMenu(){loadVoices();const cur=pickVoice();
+  modal(head('VOICE')+(VOICES.length?`<p class="sub">This voice says the words in cards, quests and talks. Tap one to hear it.</p>${VOICES.map((v,i)=>`<button class="opt vopt ${v===cur?'on':''}" data-i="${i}">${v===cur?'&#10004; ':''}${esc(voiceLabel(v))}</button>`).join('')}<p class="sub" style="font-size:16px">&#9733; = natural voice. The Edge browser has the most natural voices.</p>`:'<p class="sub">This browser has no English voice.</p>')+'<div class="btns"><button class="btn alt" data-close>CLOSE</button></div>',p=>{bindClose(p);
+    p.querySelectorAll('.vopt').forEach(b=>b.onclick=()=>{save.voice=VOICES[+b.dataset.i].voiceURI;persist();speak('Hello! Welcome to English Town.');const st=panel.scrollTop;openVoiceMenu();panel.scrollTop=st})})}
+let VTEXT='';  // the text the open card says, so a new voice can be heard at once
+// voices can arrive late (Chrome): rebuild the menu that is open now
+function fillVoicePick(){const box=document.getElementById('vBox');if(!box)return;box.innerHTML=voicePickHTML();bindVoicePick(VTEXT)}
+function bindVoicePick(text){VTEXT=text;const s=document.getElementById('vPick');if(!s)return;
+  s.onclick=e=>e.stopPropagation();s.onchange=e=>{e.stopPropagation();save.voice=s.value;persist();speak(text)}}
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();fillVoicePick()})}catch(e){speechSynthesis.onvoiceschanged=()=>{loadVoices();fillVoicePick()}}}
+function speak(w,rate){if(!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(w);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=rate||.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const norm=t=>String(t).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
 function speechScore(target,heards){let best=0,hb='';for(const h of heards){const T=norm(target).split(' '),H=norm(h).split(' ');let hit=0;for(const t of T){if(H.some(x=>x===t||(t.length>4&&lev(x,t)<=1)))hit++}const sc=hit/T.length;if(sc>best||!hb){best=sc;hb=h}}return {score:best,heard:hb}}
 /* tools under a flip card: listen (SAY), slow, and check my speaking */
-function cardTools(back){return `<div class="sbar">${'speechSynthesis' in window?`<button class="btn alt" id="spk">&#9658; ${back?'SAY SENTENCE':'SAY WORD'}</button><button class="btn alt" id="spkSlow">SLOW</button>`:''}${SR?`<button class="btn mic" id="chkBtn">&#127908; CHECK ME</button>`:''}</div><div class="chk" id="chk">${SR?'Tap CHECK ME and say it out loud.':'Speech check needs Chrome, Edge or Safari.'}</div>`}
+function cardTools(back){return `<div class="sbar">${'speechSynthesis' in window?`<button class="btn alt" id="spk">&#9658; ${back?'SAY SENTENCE':'SAY WORD'}</button><button class="btn alt" id="spkSlow">SLOW</button>`:''}${SR?`<button class="btn mic" id="chkBtn">&#127908; CHECK ME</button>`:''}</div>${'speechSynthesis' in window?`<div class="vbox" id="vBox">${voicePickHTML()}</div>`:''}<div class="chk" id="chk">${SR?'Tap CHECK ME and say it out loud.':'Speech check needs Chrome, Edge or Safari.'}</div>`}
 function bindCardTools(w,back){
   const text=back?w.ex:w.w,spk=panel.querySelector('#spk'),slow=panel.querySelector('#spkSlow'),cb=panel.querySelector('#chkBtn'),box=panel.querySelector('#chk');
   if(spk)spk.onclick=e=>{e.stopPropagation();speak(text)};
+  bindVoicePick(text);
   if(slow)slow.onclick=e=>{e.stopPropagation();speak(text,.5)};
   if(cb)cb.onclick=e=>{e.stopPropagation();
     const r=new SR();r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;
@@ -2302,6 +2335,7 @@ let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function boot(){checkDay();resize();hud();
   const startM=()=>{if(save.music!==false)musicOn()};document.addEventListener('pointerdown',startM,{once:true});document.addEventListener('keydown',startM,{once:true});
+  const vb=$('#voiceBtn');if(!('speechSynthesis' in window))vb.classList.add('hidden');vb.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(input.locked)return;sfx.click();openVoiceMenu()});
   const mb=$('#musBtn');mb.classList.toggle('off',save.music===false);mb.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();save.music=save.music===false;persist();mb.classList.toggle('off',save.music===false);if(save.music)musicOn();else musicOff()});setTimeout(()=>$('#hint').classList.add('hidden'),9000);town=buildTown();scene=town;hud();bootUI();spkHealth();requestAnimationFrame(frame)}
 Promise.race([Promise.all([document.fonts.load('12px PS2P'),document.fonts.load('20px Read')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(boot);
 window.ET={get scene(){return scene},P,save,enterRoom,leaveRoom,openBoard,setTier,playEmote,talkGiver,talkTo,openGranny,gmAnswer,spkHealth,SPKH,get Q(){return Q},get G(){return G},repair(b){SPKH.ok=b?false:true;if(!b)SPKH.popT=T}};
