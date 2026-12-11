@@ -17,6 +17,7 @@ Everything is in `index.html` (version 5, 10 Dec 2026: 6 rooms, Word Boards, que
 - `history/` — earlier versions 1–3 for reference
 - `assets/grandma-reference.png` — the original Grandma picture
 - `assets/grandma.webp` — the cut-out copy embedded in the game
+- `assets/painted/` — painted backdrops (town + 6 rooms, JPG) and `sprites/` (characters, animals, props, transparent PNG), made with the Figma image tool
 - `assets/logo.svg` — the game logo (16×16 pixel house with an "E"); used as the browser tab icon
 
 ## Edit tips
@@ -27,3 +28,10 @@ Everything is in `index.html` (version 5, 10 Dec 2026: 6 rooms, Word Boards, que
 - Emotes: `const EMOTES`
 - Save data is stored in the browser under the key `englishTown.v1`
 - After changing rooms or quests, run `node game-design/tools/make-data.js` from `projects/english-town` to refresh the design pages.
+
+## Painted look (v6)
+- The game now uses soft hand-painted backdrops and sprites. Add `?pixel=1` to the address to see the old pixel look.
+- Add `?debug=1` to see walk blocks (red), doors (blue), quest spots (pink) and a 20-unit grid. Use it when you move things to match a picture.
+- Painted rooms are built by `buildTownP`, `buildFarmP`, `buildZooP`, `buildParkP`, `buildCoffeeP`, `buildWorkP`, `buildGroceryP`. The picture is the floor and props; the code only keeps blocks, quest spots and people.
+- Characters use 8 painted designs (`charSet`, `GIVER_SPR`). Skin and hair colours from the old pixel look are not used in painted mode.
+- The canvas now renders at 2x to 6x for sharp paint; pixel sprites still look crisp.
