@@ -216,7 +216,7 @@ body{-webkit-font-smoothing:antialiased}
 /* ================= BASICS ================= */
 const $=s=>document.querySelector(s);
 const cv=$('#game'),ctx=cv.getContext('2d');
-let VW=320,VH=180,SCALE=3,K=3,T=0;
+let VW=320,VH=180,SCALE=3,K=3,T=0,ZOOM=1;
 /* Painted look (soft hand-painted backdrops). Add ?pixel=1 to the address for the old pixel look. ?debug=1 shows walk blocks. */
 const PAINTED=!/[?&]pixel=1/.test(location.search),DEBUG=/[?&]debug=1/.test(location.search);
 function usePaint(S,name){S.paint=true;const im=new Image();im.src='assets/painted/'+name+'.jpg';S.paintImg=im}
@@ -969,15 +969,39 @@ function playerLook(){const L=Object.assign({},P.look);if(P.look.outfit==='staff
 /* ================= INPUT ================= */
 const input={x:0,y:0,locked:false};let joyId=null,joyB={x:0,y:0},moved=false;const keys={};
 const joy=$('#joy'),knob=$('#knob');
-cv.addEventListener('pointerdown',e=>{beep(0,.001,'square',0);$('#emoBar').classList.add('hidden');if(input.locked)return;if(tapBoard(e))return;joyId=e.pointerId;joyB={x:e.clientX,y:e.clientY};const ar=$('#app').getBoundingClientRect();joy.style.left=(e.clientX-ar.left)+'px';joy.style.top=(e.clientY-ar.top)+'px';knob.style.transform='translate(0,0)';joy.classList.remove('hidden');try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;let dx=e.clientX-joyB.x,dy=e.clientY-joyB.y;const d=Math.hypot(dx,dy),m=48;if(d>m){dx=dx/d*m;dy=dy/d*m}knob.style.transform=`translate(${dx}px,${dy}px)`;const k=Math.hypot(dx,dy)/m;input.x=k<.15?0:dx/m;input.y=k<.15?0:dy/m});
+cv.addEventListener('pointerdown',e=>{beep(0,.001,'square',0);$('#emoBar').classList.add('hidden');if(input.locked)return;if(tapBoard(e))return;if(e.pointerType==='mouse'){mouseDown(e);return}joyId=e.pointerId;joyB={x:e.clientX,y:e.clientY};const ar=$('#app').getBoundingClientRect();joy.style.left=(e.clientX-ar.left)+'px';joy.style.top=(e.clientY-ar.top)+'px';knob.style.transform='translate(0,0)';joy.classList.remove('hidden');try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseMove(e);return}if(e.pointerId!==joyId)return;let dx=e.clientX-joyB.x,dy=e.clientY-joyB.y;const d=Math.hypot(dx,dy),m=48;if(d>m){dx=dx/d*m;dy=dy/d*m}knob.style.transform=`translate(${dx}px,${dy}px)`;const k=Math.hypot(dx,dy)/m;input.x=k<.15?0:dx/m;input.y=k<.15?0:dy/m});
 // Tap on the Word Board picture (anywhere on screen) opens it.
-function tapBoard(e){const S=scene;if(!S||!S.board||!S.cam||FADING)return false;const r=cv.getBoundingClientRect(),wx=Math.round(S.cam.x)+(e.clientX-r.left)*VW/r.width,wy=Math.round(S.cam.y)+(e.clientY-r.top)*VH/r.height,b=S.board;
+// screen point -> world point (works with camera zoom)
+function toWorld(e){const S=scene,r=cv.getBoundingClientRect();return {x:S.cam.x+(e.clientX-r.left)*VW/r.width/ZOOM,y:S.cam.y+(e.clientY-r.top)*VH/r.height/ZOOM}}
+function tapBoard(e){const S=scene;if(!S||!S.board||!S.cam||FADING)return false;const w=toWorld(e),wx=Math.round(w.x),wy=Math.round(w.y),b=S.board;
   if(wx>b.x-20&&wx<b.x+20&&wy>b.top-20&&wy<b.y+6){sfx.click();openBoard(S.room);return true}return false}
-const endJoy=()=>{joyId=null;input.x=input.y=0;joy.classList.add('hidden')};
-cv.addEventListener('pointerup',e=>{if(e.pointerId===joyId)endJoy()});cv.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)endJoy()});
+const endJoy=()=>{joyId=null;input.x=input.y=0;joy.classList.add('hidden');mouseId=null;P.goal=null};
+cv.addEventListener('pointerup',e=>{if(e.pointerId===joyId)endJoy();if(e.pointerId===mouseId)mouseId=null});cv.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)endJoy();if(e.pointerId===mouseId)mouseId=null});
+// Desktop mouse: click the ground to walk there (hold and move to steer).
+// Click a person, Grandma or a quest thing: walk to it, then TALK / TAKE / HELP by itself. No need to click the button.
+let mouseId=null;
+function clickables(S){const L=[];
+  for(const n of S.npcs)if(n.isGranny||n.giverId||n.target)L.push({x:n.x,y:n.y,h:30,o:n});
+  if(Q&&Q.stage==='go'&&S.room){const q=Q.def;if(q.type==='find')for(const it of S.items)if(!it.taken)L.push({x:it.x,y:it.y,h:14,o:it});
+    if((q.type==='help'||q.type==='pick')&&S.targets[q.target]){const t=S.targets[q.target];L.push({x:t.x,y:t.y,h:20,o:t})}}
+  return L}
+function hitAt(S,w){let best=null,bd=1e9;for(const c of clickables(S)){const dx=Math.abs(w.x-c.x),top=c.y-c.h-8;if(dx<13&&w.y>top&&w.y<c.y+6){const d=dx+Math.abs(w.y-(c.y-c.h/2));if(d<bd){bd=d;best=c}}}return best}
+function mouseDown(e){const S=scene;if(!S||!S.cam||FADING)return;const w=toWorld(e),hit=hitAt(S,w);
+  if(hit&&curAct&&(curAct.n||curAct.obj)===hit.o){P.goal=null;doAction();return}
+  mouseId=e.pointerId;P.goal=hit?{x:hit.x,y:hit.y+2,obj:hit.o,t0:T,best:1e9,stuck:0}:{x:w.x,y:w.y,t0:T,best:1e9,stuck:0};
+  if(!moved){moved=true;$('#hint').classList.add('hidden')}try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+function mouseMove(e){const S=scene;cv.style.cursor=S&&S.cam&&!input.locked&&hitAt(S,toWorld(e))?'pointer':'';
+  if(e.pointerId!==mouseId||!P.goal||input.locked||!S||!S.cam)return;const w=toWorld(e);P.goal={x:w.x,y:w.y,t0:T,best:1e9,stuck:0}}
+// returns the walk direction to the mouse goal, or null when there is none
+function goalStep(dt){const g=P.goal;if(!g)return null;
+  if(g.obj&&curAct&&(curAct.n||curAct.obj)===g.obj){P.goal=null;doAction();return null}
+  const dx=g.x-P.x,dy=g.y-P.y,d=Math.hypot(dx,dy);
+  if(d<2.5){P.goal=null;return null}
+  if(d<g.best-.5){g.best=d;g.stuck=0}else if((g.stuck+=dt)>.4){P.goal=null;return null}
+  return {x:dx/d,y:dy/d}}
 document.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(['e',' ','enter'].includes(e.key.toLowerCase())&&!input.locked){e.preventDefault();doAction()}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow')||'wasd'.includes(e.key.toLowerCase()))P.goal=null;if(['e',' ','enter'].includes(e.key.toLowerCase())&&!input.locked){e.preventDefault();doAction()}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 function lock(b){input.locked=b;endJoy();if(b)$('#actionBtn').classList.add('hidden');curAct=null}
 const actBtn=$('#actionBtn');let curAct=null;
@@ -2265,9 +2289,9 @@ function questAction(S){
   if(!S.room)return null;let best=null,bd=1e9;
   const near=(x,y,r,a)=>{const d=Math.hypot(x-P.x,y-P.y);if(d<r&&d<bd){bd=d;best=a}};
   if(Q&&Q.stage==='go'){const q=Q.def;
-    if(q.type==='find')for(const it of S.items)if(!it.taken)near(it.x,it.y,22,{label:'TAKE',fn:()=>takeItem(it),key:'it'+it.id});
-    if(q.type==='help'||q.type==='pick'){const t=S.targets[q.target];if(t)near(t.x,t.y,30,{label:q.type==='pick'?'PICK':'HELP',fn:()=>q.type==='pick'?pickSheet(t):helpSheet(t),key:'t'+t.id})}}
-  for(const n of S.npcs)if(n.giverId){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<44&&!n.fixedDir)n.dir=faceTo(n.x,n.y,P.x,P.y);near(n.x,n.y,n.reach,{label:'TALK',fn:()=>talkGiver(n),key:'g'+n.giverId})}
+    if(q.type==='find')for(const it of S.items)if(!it.taken)near(it.x,it.y,22,{label:'TAKE',fn:()=>takeItem(it),key:'it'+it.id,obj:it});
+    if(q.type==='help'||q.type==='pick'){const t=S.targets[q.target];if(t)near(t.x,t.y,30,{label:q.type==='pick'?'PICK':'HELP',fn:()=>q.type==='pick'?pickSheet(t):helpSheet(t),key:'t'+t.id,obj:t})}}
+  for(const n of S.npcs)if(n.giverId){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<44&&!n.fixedDir)n.dir=faceTo(n.x,n.y,P.x,P.y);near(n.x,n.y,n.reach,{label:'TALK',fn:()=>talkGiver(n),key:'g'+n.giverId,obj:n})}
   return best;
 }
 
@@ -2443,6 +2467,7 @@ function updCars(S,dt){
 function update(dt){
   const S=scene;if(!S)return;
   let vx=input.x,vy=input.y;
+  if(joyId===null&&P.goal&&!input.locked&&!FADING){const st=goalStep(dt);if(st){vx=st.x;vy=st.y}}
   if(joyId===null){const kx=(keys['arrowright']||keys['d']?1:0)-(keys['arrowleft']||keys['a']?1:0),ky=(keys['arrowdown']||keys['s']?1:0)-(keys['arrowup']||keys['w']?1:0);if(kx||ky){vx=kx;vy=ky}}
   if(input.locked||FADING){vx=vy=0}
   const m=Math.hypot(vx,vy);
@@ -2484,28 +2509,33 @@ function render(){
   const S=scene;if(!S)return;
   ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;
   ctx.fillStyle=S.bgColor;ctx.fillRect(0,0,VW,VH);
+  // Talking with Grandma: zoom in close on you and Grandma, in the free space above her sheet.
+  const gmOpen=!!S.granny&&!sheet().classList.contains('hidden');let zt=1,freeH=VH;
+  if(gmOpen){const r=cv.getBoundingClientRect(),st=sheet().getBoundingClientRect().top;freeH=clamp((st-r.top)*VH/r.height,VH*.3,VH);zt=clamp(Math.min(VW/80,freeH/68),1,3.5);zt=Math.round(zt*K)/K}
+  ZOOM+=(zt-ZOOM)*.12;if(Math.abs(zt-ZOOM)<.003)ZOOM=zt;
+  const vw=VW/ZOOM,vh=VH/ZOOM;
   let tx=P.x,ty=P.y-12,yf=.5,free=false;
-  if(GQ.active&&S.granny){tx=(S.granny.x+P.x)/2;ty=S.granny.y-24;yf=.22;free=true}
+  if(gmOpen){tx=(S.granny.x+P.x)/2;ty=(S.granny.y+P.y)/2-26;yf=freeH/2/VH;free=true}
   if(S.focus&&T>S.focus.t0&&T<S.focus.t1){tx=S.focus.x;ty=S.focus.y}
-  let tcx=S.W<VW?(S.W-VW)/2:clamp(tx-VW/2,0,S.W-VW),tcy=ty-VH*yf;tcy=free?Math.max(0,tcy):(S.H<VH?(S.H-VH)/2:clamp(tcy,0,S.H-VH));
+  let tcx=S.W<vw?(S.W-vw)/2:clamp(tx-vw/2,0,S.W-vw),tcy=ty-vh*yf;tcy=free?Math.max(0,tcy):(S.H<vh?(S.H-vh)/2:clamp(tcy,0,S.H-vh));
   if(!S.cam||S.camKey!==free){if(!S.cam)S.cam={x:tcx,y:tcy};S.camKey=free}
   S.cam.x+=(tcx-S.cam.x)*.16;S.cam.y+=(tcy-S.cam.y)*.16;if(Math.abs(tcx-S.cam.x)>200||Math.abs(tcy-S.cam.y)>200){S.cam.x=tcx;S.cam.y=tcy}
-  const shk=T<CAMSHAKE?2:0,cx=Math.round(S.cam.x+(shk?(R()*2-1)*shk:0)),cy=Math.round(S.cam.y+(shk?(R()*2-1)*shk:0));
-  ctx.save();ctx.translate(-cx,-cy);
+  const shk=T<CAMSHAKE?2:0,px=ZOOM*K,cx=Math.round((S.cam.x+(shk?(R()*2-1)*shk:0))*px)/px,cy=Math.round((S.cam.y+(shk?(R()*2-1)*shk:0))*px)/px;
+  ctx.save();ctx.setTransform(px,0,0,px,0,0);ctx.translate(-cx,-cy);
   if(S.paintImg&&S.paintImg.complete&&S.paintImg.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(S.paintImg,0,0,S.W,S.H);ctx.imageSmoothingEnabled=false}else ctx.drawImage(S.bg,0,0);
   S.under&&S.under(ctx);if(S.room)roomUnder(ctx,S);drawZones(ctx,S);
   const list=[];for(const o of S.objs)list.push(o);for(const n of S.npcs)list.push({y:n.y,n});list.push({y:P.y,n:P,pl:true});for(const k of S.cars)list.push({y:k.y,car:k});
   list.sort((a,b)=>a.y-b.y);
-  for(const e of list){if(e.n){const n=e.n;if(n.isGranny){const p=grannyPose(n);if(!(PAINTED&&scene.paint&&drawGrannyP(ctx,n.x+p.dx,n.y+p.dy,p)))drawGranny(ctx,n.x+p.dx,n.y+p.dy,{face:p.face,cane:p.cane,talk:p.talk,t:T})}else if(e.pl){const r=playerReact(),L=playerLook();if(r&&r.face)L.face=r.face;drawChar2(ctx,P.x+(r?r.dx:0),P.y+(r?r.dy:0),L,r?(r.dir||'down'):P.dir,r?(r.ph!=null?r.ph:-1):P.ph,r?!!r.talk:false,T,0,true)}else drawChar2(ctx,n.x,n.y,n.look,n.dir,n.ph,n.talk,T,n.seed||0,false)}else if(e.car)drawCar(ctx,e.car);else e.draw(ctx)}
+  for(const e of list){if(e.n){const n=e.n;if(n.isGranny){const p=grannyPose(n);if(!(PAINTED&&scene.paint&&drawGrannyP(ctx,n.x+p.dx,n.y+p.dy,p)))drawGranny(ctx,n.x+p.dx,n.y+p.dy,{face:p.face,cane:p.cane,talk:p.talk,t:T})}else if(e.pl){const r=playerReact(),L=playerLook();if(r&&r.face)L.face=r.face;drawChar2(ctx,P.x+(r?r.dx:0),P.y+(r?r.dy:0),L,r?(r.dir||'down'):P.dir,r?(r.ph!=null?r.ph:-1):P.ph,r?!!r.talk:false,T,0,true)}else{const fd=gmOpen&&Math.hypot(n.x-tx,n.y-26-ty)<70;if(fd)ctx.globalAlpha=.18;drawChar2(ctx,n.x,n.y,n.look,n.dir,n.ph,n.talk,T,n.seed||0,false);ctx.globalAlpha=1}}else if(e.car)drawCar(ctx,e.car);else e.draw(ctx)}
   S.over&&S.over(ctx);if(S.overs)for(const f of S.overs)f(ctx);if(S.granny)drawGQFX(ctx);if(S.room)roomOver(ctx,S);drawEmoteFX(ctx);
   const bob=Math.round(Math.sin(T*5)*1.5);
   for(const t of S.tags)tagPlate(ctx,t.x,t.y+Math.round(Math.sin(T*3+t.x)*1.2),t.t,t.c);
   if(S.rtags)for(const t of S.rtags)roomTag(ctx,t.x,t.y+Math.round(Math.sin(T*3+t.x)*1.2),t.r);
-  for(const n of S.npcs){if(n.talk&&!n.isGranny)bubble(ctx,n.x,n.y);if(n.isGranny&&!GQ.active)tagPlate(ctx,n.x,n.y-56+bob,'QUIZ','#ff9ad0');
+  for(const n of S.npcs){if(n.talk&&!n.isGranny)bubble(ctx,n.x,n.y);if(n.isGranny&&!gmOpen)tagPlate(ctx,n.x,n.y-56+bob,'QUIZ','#ff9ad0');
     if(n.talkable)tagPlate(ctx,n.x,n.y-41+bob,G&&G.role==='staff'?'?':'!',G&&G.role==='staff'?'#ffffff':'#ffd84a',G&&G.role==='staff'?'#c8483a':INK);
     else if(n.angry>T)tagPlate(ctx,n.x,n.y-41,'!','#d8443a','#ffffff')}
   if(P.carry){const cx2=Math.round(P.x),cy2=Math.round(P.y)-46+bob;fr(ctx,cx2-10,cy2-2,20,20,INK);fr(ctx,cx2-9,cy2-1,18,18,'#fffaf0');drawIcon(ctx,P.carry,cx2-8,cy2)}
-  else if(!GQ.active&&!(P.react&&P.react.type==='emote'))tagPlate(ctx,P.x,P.y-42+bob,'YOU','#ffd84a');
+  else if(!gmOpen&&!(P.react&&P.react.type==='emote'))tagPlate(ctx,P.x,P.y-42+bob,'YOU','#ffd84a');
   for(const f of S.floaters){const y=Math.round(f.y-f.a*14);txtC(ctx,f.t,f.x+1,y+1,INK,2);txtC(ctx,f.t,f.x,y,f.col,2)}
   if(DEBUG)drawDebug(ctx,S);
   ctx.restore();
@@ -2520,7 +2550,7 @@ function resize(){const w=innerWidth,h=innerHeight,touch=matchMedia('(pointer:co
 addEventListener('resize',resize);
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
-function boot(){checkDay();resize();hud();
+function boot(){checkDay();resize();hud();if(matchMedia('(pointer:fine)').matches)$('#hint').innerHTML='CLICK TO WALK<br>CLICK A PERSON TO TALK';
   const startM=()=>{if(save.music!==false)musicOn()};document.addEventListener('pointerdown',startM,{once:true});document.addEventListener('keydown',startM,{once:true});
   const vb=$('#voiceBtn');if(!('speechSynthesis' in window))vb.classList.add('hidden');vb.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(input.locked)return;sfx.click();openVoiceMenu()});
   const mb=$('#musBtn');mb.classList.toggle('off',save.music===false);mb.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();save.music=save.music===false;persist();mb.classList.toggle('off',save.music===false);if(save.music)musicOn();else musicOff()});setTimeout(()=>$('#hint').classList.add('hidden'),9000);town=buildTown();scene=town;hud();bootUI();spkHealth();requestAnimationFrame(frame)}

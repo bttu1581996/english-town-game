@@ -35,3 +35,8 @@ Everything is in `index.html` (version 5, 10 Dec 2026: 6 rooms, Word Boards, que
 - Painted rooms are built by `buildTownP`, `buildFarmP`, `buildZooP`, `buildParkP`, `buildCoffeeP`, `buildWorkP`, `buildGroceryP`. The picture is the floor and props; the code only keeps blocks, quest spots and people.
 - Characters use 8 painted designs (`charSet`, `GIVER_SPR`). Skin and hair colours from the old pixel look are not used in painted mode.
 - The canvas now renders at 2x to 6x for sharp paint; pixel sprites still look crisp.
+
+## Controls
+- Phone: drag anywhere to move (joystick). Tap TALK / TAKE / HELP.
+- Desktop: click the ground to walk there (hold the mouse and move to steer). Click a person, Grandma or a quest thing: you walk to it and TALK / TAKE / HELP starts by itself. Arrow keys / WASD and E still work.
+- Talking with Grandma: the camera zooms in close on you and Grandma, and people walking near you fade out. Same code for the painted look and `?pixel=1`.
