@@ -40,3 +40,8 @@ Everything is in `index.html` (version 5, 10 Dec 2026: 6 rooms, Word Boards, que
 - Phone: drag anywhere to move (joystick). Tap TALK / TAKE / HELP.
 - Desktop: click the ground to walk there (hold the mouse and move to steer). Click a person, Grandma or a quest thing: you walk to it and TALK / TAKE / HELP starts by itself. Arrow keys / WASD and E still work.
 - Talking with Grandma: the camera zooms in close on you and Grandma, and people walking near you fade out. Same code for the painted look and `?pixel=1`.
+
+## Speaking room look (11 Dec 2026)
+- The Speaking room is now a red TELEPHONE box covered in pink, red and orange roses (idea from a photo the owner sent).
+- Pixel look: drawn by code in `buildTown` (block "SPEAKING ROOM"), with falling petals and a LIVE plate on the roof.
+- Painted look: the booth is painted into `assets/painted/town.jpg` (blended over the old purple building). The raw Figma image is `game-design/assets/painted/sprites/raw/telephone-booth-roses.png` in the main repo.

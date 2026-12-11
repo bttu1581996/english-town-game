@@ -757,8 +757,8 @@ function buildTown(){
   fr(c,0,222,320,112,'#d8cba8');for(let x=0;x<320;x+=16)fr(c,x,222,1,112,'#c9bb96');for(let y=222;y<334;y+=16)fr(c,0,y,320,1,'#c9bb96');sp(0,222,320,112,'#cdbf9b',900);
   pave(150,334,20,86);
   // plaza centre: round stage tiles in front of the Speaking room
-  ell(c,160,282,50,21,'#b8a8d0');ell(c,160,282,46,19,'#d8cba8');ell(c,160,282,32,13,'#c8b8e0');ell(c,160,282,28,11,'#e0d4ec');
-  for(let i=0;i<12;i++){const a=i/12*6.283;fr(c,Math.round(160+Math.cos(a)*39),Math.round(282+Math.sin(a)*16),2,2,'#9a88c0')}
+  ell(c,160,282,50,21,'#e0a8b8');ell(c,160,282,46,19,'#d8cba8');ell(c,160,282,32,13,'#f0c0cc');ell(c,160,282,28,11,'#f8dce2');
+  for(let i=0;i<12;i++){const a=i/12*6.283;fr(c,Math.round(160+Math.cos(a)*39),Math.round(282+Math.sin(a)*16),2,2,'#d8607a')}
   // flower beds
   for(const [fx,fy] of [[20,300],[300,300]]){ell(c,fx,fy,14,7,INK);ell(c,fx,fy,13,6,'#5a8a3a');for(let i=0;i<10;i++)fr(c,fx-10+(rng()*20|0),fy-4+(rng()*8|0),2,2,pick(['#ff6fb5','#ffd84a','#f4f0e6','#ff8a5a']))}
   // ---- FARM (top left): red barn
@@ -783,15 +783,23 @@ function buildTown(){
   // START sign
   fr(c,95,238,2,22,'#6b4527');box(84,232,30,9,'#f4e9cf');txt(c,'START',87,234,'#c8483a');
   for(let i=0;i<5;i++)fr(c,79-i,236-i,1,1+i*2,'#c8483a');fr(c,79,233,4,7,'#c8483a');
-  // ---- SPEAKING ROOM (centre): the special one
-  ell(c,160,156,44,20,INK);ell(c,160,156,43,19,'#7b4bb5');ell(c,151,150,18,7,'#9a6ad0');for(let i=-2;i<=2;i++)line(c,160+i*14,141,160+i*20,170,'#6a3aa0');
-  fr(c,111,156,98,77,INK);fr(c,112,157,96,75,'#3a2650');fr(c,112,157,96,3,'#5a3a7a');
-  for(const x of [116,136,178,198]){fr(c,x,166,6,66,'#4a3266');fr(c,x,166,1,66,'#6a4a8a')}
-  box(124,170,72,16,'#1d1424');txtC(c,'SPEAKING',160,173,'#ff6fb5',2);
-  for(const wx of [129,191]){ell(c,wx,198,6,6,INK);ell(c,wx,198,5,5,'#ffd890');fr(c,wx-5,198,10,1,'#e0a860')}
-  box(150,191,20,8,'#1d1424');box(148,204,24,28,'#6a3a9a');fr(c,159,204,2,28,INK);fr(c,156,217,2,2,'#f0c23a');fr(c,162,217,2,2,'#f0c23a');
-  ell(c,160,128,5,6,INK);ell(c,160,128,4,5,'#c8d0d8');for(let i=0;i<3;i++)fr(c,157+i*2,125,1,6,'#8a92a0');fr(c,159,134,2,4,'#8a92a0');fr(c,155,137,10,2,'#8a92a0');
-  fr(c,138,232,44,4,INK);fr(c,139,232,42,3,'#b8a8d0');fr(c,134,236,52,3,INK);fr(c,135,236,50,2,'#a898c0');
+  // ---- SPEAKING ROOM (centre): a red TELEPHONE box covered in roses
+  {const frng=mulberry(77),PINK=['#f49ac1','#ffc4d6','#e05a8a','#f7b0c8'],RED=['#d8303a','#a8182a','#e8485a','#f49ac1'],ORNG=['#ff6a4a','#ff8a3a','#f05a3a','#ffb070'];
+    const rose=(x,y,r,col)=>{x=Math.round(x);y=Math.round(y);ell(c,x,y+1,r,r,shade(col,-.4));ell(c,x,y,r,r,col);ell(c,x-1,y-1,Math.max(1,r*.5),Math.max(1,r*.5),shade(col,.35));fr(c,x,y,1,1,shade(col,-.45))};
+    const leaves=(x,y,rx,ry)=>{ell(c,x,y+1,rx,ry,'#24502a');ell(c,x,y,rx-1,ry-1,'#2f6a2f');for(let i=0;i<rx*ry/4;i++){const a=frng()*6.283,d=Math.sqrt(frng());fr(c,Math.round(x+Math.cos(a)*rx*d),Math.round(y+Math.sin(a)*ry*d),2,1,'#4a9a44')}};
+    const bunch=(cx,cy,rx,ry,n,cols)=>{for(let i=0;i<n;i++){const a=frng()*6.283,d=Math.sqrt(frng());rose(cx+Math.cos(a)*rx*d,cy+Math.sin(a)*ry*d,2+(frng()*1.6|0),cols[frng()*cols.length|0])}};
+    ell(c,160,233,54,6,'#5a7a3a');                                        // soft shadow on the grass
+    fr(c,131,228,58,7,INK);fr(c,132,229,56,5,'#e0705a');fr(c,132,229,56,1,'#f4a090');   // red base slab
+    leaves(128,148,24,12);leaves(188,144,16,9);leaves(124,180,9,22);leaves(189,166,7,16);   // leaves behind the flowers
+    fr(c,139,145,42,86,INK);fr(c,140,146,40,84,'#c8302a');fr(c,140,146,2,84,'#e85848');fr(c,178,146,2,84,'#962018');   // the box
+    fr(c,136,140,48,7,INK);fr(c,137,141,46,5,'#c8302a');fr(c,137,141,46,1,'#e85848');fr(c,146,136,28,5,INK);fr(c,147,137,26,3,'#c8302a');   // roof
+    fr(c,144,161,32,68,'#a82420');                                        // glass door: 3 x 6 small panes
+    for(let i=0;i<3;i++)for(let j=0;j<6;j++){const x=146+i*10,y=163+j*11;fr(c,x,y,8,9,(i+j)%4===1?'#d8a0b8':'#a8d4dc');fr(c,x,y,8,1,'#d4eef2');fr(c,x,y,1,9,'#d4eef2')}
+    fr(c,175,194,1,5,'#f0c23a');
+    bunch(130,145,28,13,90,PINK);bunch(186,141,18,9,50,ORNG);bunch(124,176,11,26,60,RED);bunch(188,164,7,18,30,ORNG);   // roses on top and down the sides
+    boxC(c,141,149,38,9,'#f4e9cf');txtC(c,'TELEPHONE',160,151,INK);   // sign stays readable
+    leaves(192,222,17,10);bunch(190,219,20,13,90,RED);leaves(124,226,11,7);bunch(124,224,13,8,40,PINK);   // rose piles at the bottom
+  }
   // ---- PARK gate (right)
   for(const [x,y,r] of [[240,142,12],[264,136,14],[304,142,13],[286,148,10]])leafy(x,y,r);
   fr(c,231,159,86,64,INK);fr(c,232,160,84,62,'#3f7a3a');sp(232,160,84,62,'#5a9a4a',500);sp(232,160,84,62,'#2f5f2f',260);
@@ -810,7 +818,7 @@ function buildTown(){
   box(272,384,30,22,'#f1e6c8');fr(c,274,386,26,18,'#34465a');txt(c,'HOT',279,389,'#ffd84a');
   door(241,420,16,'#6b4527');
   box(286,326,16,12,'#f4f0e6');fr(c,288,326,12,3,'#6a4022');fr(c,302,329,3,6,INK);fr(c,302,330,2,4,'#f4f0e6');
-  if(xmas){wreath(79,82,'#8a3a2a');wreath(241,82,'#3f8f8a');wreath(160,215,'#6a3a9a');wreath(241,402,'#6b4527')}
+  if(xmas){wreath(79,82,'#8a3a2a');wreath(241,82,'#3f8f8a');wreath(160,215,'#a82420');wreath(241,402,'#6b4527')}
   // walkway, railing, canal
   fr(c,0,420,320,26,'#cfc2a0');for(let x=0;x<320;x+=16)fr(c,x,420,1,26,'#bfb290');
   fr(c,0,450,320,30,'#4a8794');sp(0,450,320,30,'#57959f',500);
@@ -851,14 +859,13 @@ function buildTown(){
   const gr=mkNPC(98,302,GRANNY(),{static:true,selfTalk:true,nextTalk:2,talkUntil:0,isGranny:true,name:'Rose'});S.npcs.push(gr);S.granny=gr;
   S.under=g=>{
     for(let i=0;i<20;i++){const x=((i*53+T*(i%2?10:-8))%360+360)%360-20;fr(g,Math.round(x),453+((i*7)%24),6,1,'#7fb7c0')}
-    for(let i=0;i<13;i++){const on=(Math.floor(T*3)+i)%3;fr(g,114+i*7,160,2,2,['#ff6fb5','#ffd84a','#7fd6e0'][on])}
+    for(let i=0;i<4;i++){const k=(T*.22+i/4)%1;fr(g,Math.round(122+i*24+Math.sin(T*1.5+i)*5),Math.round(150+k*84),2,1,['#f49ac1','#d8303a','#ff8a3a','#ffc4d6'][i])}   // falling petals
     for(let i=0;i<3;i++){const k=(T*.5+i/3)%1;ell(g,Math.round(292+i*3+Math.sin(T*2+i)*2),Math.round(322-k*14),1+k*2,1+k*2,`rgba(255,255,255,${.7-k*.65})`)}
     if(SPKH.ok===false)drawRepair(g);
   };
   S.over=g=>{
-    if(Math.floor(T*9)%53===0)txtC(g,'SPEAKING',160,173,'#6a3a55',2);
-    txt(g,'LIVE',152,193,SPKH.ok===false?'#4a3a3a':(Math.floor(T*1.6)%2?'#ff4a5a':'#ff9aa8'));
-    if(SPKH.ok!==false)for(let i=0;i<3;i++){const k=(T*.35+i/3)%1;note(g,Math.round(146+i*14+Math.sin(T*2+i*2)*4),Math.round(128-k*26),['#ff6fb5','#ffd84a','#7fd6e0'][i])}
+    boxC(g,150,129,20,7,'#1d1424');txt(g,'LIVE',152,130,SPKH.ok===false?'#4a3a3a':(Math.floor(T*1.6)%2?'#ff4a5a':'#ff9aa8'));
+    if(SPKH.ok!==false)for(let i=0;i<3;i++){const k=(T*.35+i/3)%1;note(g,Math.round(146+i*14+Math.sin(T*2+i*2)*4),Math.round(120-k*26),['#ff6fb5','#ffd84a','#7fd6e0'][i])}
     else{if(Math.floor(T*2.5)%2===0){const sx=140+(Math.floor(T*2.5)%3)*2;burst(g,sx,226,4,'#ffd84a');txtC(g,'TOK',sx,214,'#ffd84a')}}
     if(SPKH.popT&&T-SPKH.popT<1.2){const k=(T-SPKH.popT)/1.2;burst(g,160,180,10+k*50,`rgba(255,216,74,${1-k})`);txtC(g,'OPEN!',160,120-k*10,'#7ee07a',2)}
   };
@@ -2053,7 +2060,7 @@ function buildTownP(){
     {x:64,y:356,w:30,h:14,label:'ENTER',fn:()=>enterRoom('work')},
     {x:204,y:400,w:30,h:12,label:'ENTER',fn:()=>enterRoom('coffee')}];
   S.rtags=[];
-  S.tags=[{x:160,y:82,get t(){return SPKH.ok===false?'FIXING':'SPEAK'},get c(){return SPKH.ok===false?'#ffb030':'#ff9ad0'}}];
+  S.tags=[{x:160,y:60,get t(){return SPKH.ok===false?'FIXING':'SPEAK'},get c(){return SPKH.ok===false?'#ffb030':'#ff9ad0'}}];
   addSpots(S,[
     {x:100,y:240,seats:[[-10,0],[10,0]]},{x:224,y:240,seats:[[-10,0],[10,0]]},{x:160,y:300,seats:[[-12,0],[12,0]]},{x:110,y:300,seats:[[-10,0],[10,0]]},
     {x:210,y:300,seats:[[-10,0],[10,0]]},{x:120,y:210,seats:[[-10,0],[10,0]]},{x:200,y:210,seats:[[-10,0],[10,0]]},{x:104,y:140,seats:[[-10,0],[10,0]]},{x:212,y:140,seats:[[-10,0],[10,0]]},
@@ -2064,7 +2071,7 @@ function buildTownP(){
   const gr=mkNPC(110,306,GRANNY(),{static:true,selfTalk:true,nextTalk:2,talkUntil:0,isGranny:true,name:'Rose'});S.npcs.push(gr);S.granny=gr;
   S.under=g=>{if(SPKH.ok===false)drawRepairP(g)};
   S.over=g=>{
-    if(SPKH.ok!==false)for(let i=0;i<3;i++){const k=(T*.35+i/3)%1;note(g,Math.round(140+i*14+Math.sin(T*2+i*2)*4),Math.round(82-k*26),['#ff6fb5','#ffd84a','#7fd6e0'][i])}
+    if(SPKH.ok!==false)for(let i=0;i<3;i++){const k=(T*.35+i/3)%1;note(g,Math.round(140+i*14+Math.sin(T*2+i*2)*4),Math.round(60-k*26),['#ff6fb5','#ffd84a','#7fd6e0'][i])}
     else{if(Math.floor(T*2.5)%2===0){const sx=140+(Math.floor(T*2.5)%3)*2;burst(g,sx,196,4,'#ffd84a');txtC(g,'TOK',sx,184,'#ffd84a')}}
     if(SPKH.popT&&T-SPKH.popT<1.2){const k=(T-SPKH.popT)/1.2;burst(g,160,150,10+k*50,`rgba(255,216,74,${1-k})`);txtC(g,'OPEN!',160,100-k*10,'#7ee07a',2)}
   };
