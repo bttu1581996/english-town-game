@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Town room design</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));gap:16px}
+.shots figure{margin:0}
+.shots img{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:14px}
+.shots figcaption{font-size:15px;line-height:1.35;margin-top:8px}
+.shots b{font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;display:block}
+.townpic{width:100%;height:auto;display:block;border:3px solid var(--band-ink);border-radius:8px}
+.spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px}
+.stars{color:#e2a020;letter-spacing:1px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:18px}
+.rcard{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.rcard img{width:100%;height:auto;display:block}
+.rcard .in{padding:14px 16px 16px}
+.rcard h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.rcard h3 .pin{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.rcard p{font-size:15px;margin:0 0 8px}
+.rcard dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:14.5px}
+.rcard dt{color:var(--soft);font-family:Fredoka,sans-serif}
+.rcard dd{margin:0}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:4px;background:var(--grass);color:#fff;font-family:Fredoka,sans-serif;display:flex;align-items:center;justify-content:center;font-size:17px}
+.mesh td.n b{font-family:Fredoka,sans-serif;font-size:17px}
+.mesh .bar{height:10px;background:var(--pink);border-radius:2px}
+.mesh tr.over td{color:var(--soft)}
+.dec{display:grid;gap:12px}
+.dec .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;align-content:start}
+.opts span{font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:3px 8px}
+.opts span.now{border-color:var(--ink);font-weight:800}
+@media(max-width:600px){.dec .card{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="room">
+<nav class="top"><span class="name">English Town · Game design</span><a href="index.html">Home</a><a href="user.html">Character</a><a href="room.html" aria-current="page">Room</a><a href="quest.html">Quest</a><a class="play" href="play.html">▶ PLAY GAME</a></nav>
+
+<header class="hero band"><div class="wrap">
+  <div>
+    <h1>Room: one street, 6 rooms</h1>
+    <p class="lead">Work, Coffee shop and Grocery are <b>shops</b> on one side of the road. Zoo, Farm and Park are <b>gates</b> on the grass. All rooms are open from the start.</p>
+  </div>
+  <img class="townpic" src="assets/places/town.jpg" width="1680" height="1400" alt="Town street: Work, Coffee shop and Grocery behind the road; TEST board, red phone box and Grandma in front; Farm, Park and Zoo gates on the grass">
+</div></header>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>In the street</h2><p>Tap the ground, a person or a sign, and the girl walks there. Arrow keys work too.</p></div>
+  <div class="spots">
+    <div class="card"><h3>TEST board</h3><p>The English test. You start next to it.</p></div>
+    <div class="card"><h3>Red phone box</h3><p>The Speaking room, with live voice.</p></div>
+    <div class="card"><h3>Grandma</h3><p>A word quiz. Right: +1 coin. Wrong: −1 coin.</p></div>
+  </div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>The rooms, easy to hard</h2><p>Every room has a <b>Word Board</b> on the back wall and an <b>exit mat</b> in the front corner. Things to find lie on the floor and on the shelves.</p><p>One room at a time: finish the words and quests on Easy, then Medium, then Hard.</p></div>
+  <div class="rooms" id="rooms"></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>TEST board</h2><p>90 questions in 15 short lessons, in 9 parts (A to I). Part J has 8 tasks to speak and write. There is also a Summary with all the rules.</p><p>A wrong question comes back at the end of the lesson. The score counts only the first try. Each lesson gives <b>+5 coins</b> the first time.</p><p><span class="tag todo">Draft</span> The questions are still a draft.</p></div>
+  <div class="shots"><figure><img src="assets/screens/test.jpg" width="585" height="1266" alt="A test question with three answers" loading="lazy"><figcaption><b>One question</b>The first screen of a new player goes here.</figcaption></figure><figure><img src="assets/screens/parts.jpg" width="585" height="1266" alt="List of the test parts A to J and Summary" loading="lazy"><figcaption><b>All parts</b>The ← arrow in a question opens this list.</figcaption></figure></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>Word Board: learn here first</h2><p>Each room has 6 words for each level, so 18 words. All 6 rooms have 108 words. The quests use the same words.</p></div>
+  <div class="shots"><figure><img src="assets/screens/board.jpg" width="585" height="1266" alt="Word Board of the Zoo with six words" loading="lazy"><figcaption><b>1. Pick a level</b>Easy, Medium or Hard, and the 6 words.</figcaption></figure><figure><img src="assets/screens/card.jpg" width="585" height="1266" alt="Word card with picture, meaning, Listen and Say it" loading="lazy"><figcaption><b>2. Learn 3 words</b>Listen, or say it and the game checks you.</figcaption></figure><figure><img src="assets/screens/ask.jpg" width="585" height="1266" alt="Sam asks for help with the giraffe" loading="lazy"><figcaption><b>3. Use them</b>After 3 questions you get +2 coins for each new word.</figcaption></figure></div>
+</div></section>
+
+<section class="sec band" id="speaking"><div class="wrap">
+  <div class="side">
+    <h2>Speaking room: live voice</h2>
+    <p>Real people talk with their own voice. Phones connect straight to each other (peer to peer, with PeerJS). The panel shows <b>today's topic</b>, so people know what to talk about.</p>
+    <p><span class="tag todo">Needs</span> internet, a microphone and HTTPS (or your own computer).</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>If it does not work</h3>
+      <ul class="plain">
+        <li>No connection: you see "We cannot connect" and go back to town.</li>
+        <li>No microphone: the button says "Listen only".</li>
+        <li>The old "Repairing" mode is not in the current game.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Join flow</h3>
+      <ol class="steps">
+        <li><div>Type your <b>name</b> and a <b>room code</b> (default: <code>town</code>).</div></li>
+        <li><div>The first person takes the room ID <code>etown-spk-&lt;code&gt;</code> and becomes the <b>host</b>.</div></li>
+        <li><div>Next people find the host. The host sends them the list of who is in the room.</div></li>
+        <li><div>Every phone calls every other phone. Mic on or off. Moving bars show who talks.</div></li>
+        <li><div>Host leaves? After about 15 s another player becomes host.</div></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Room size: links grow fast</h3>
+      <p style="font-size:15px">Each phone sends its voice to every other phone ("mesh"). More people means many more links.</p>
+      <div class="scroll"><table class="mesh">
+        <thead><tr><th class="n">People</th><th class="n">Links per phone</th><th class="n">All links</th><th style="width:40%"></th></tr></thead>
+        <tbody id="mesh"></tbody>
+      </table></div>
+      <p style="font-size:14px;color:var(--soft);margin:8px 0 0">Good for about 4–6 people. Bigger rooms need a voice server (for example LiveKit).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>Decisions to make</h2><p>The bold option is what the game uses now.</p></div>
+  <div class="dec" id="dec"></div>
+</div></section>
+
+<footer>Made from the current game (English-Town-Iso) on 22 Dec 2026.</footer>
+
+<script src="data.js"></script>
+<script>{
+const G=window.GAME;
+const INFO={
+ zoo:['A1','Help sad animals: a hurt giraffe, a hungry monkey, a hot elephant, a hungry penguin.','Animals, food, care'],
+ farm:['A1','Help farmer Joe grow fruit and vegetables: water tomatoes, plant carrots, pick apples.','Fruit, vegetables, colours, numbers'],
+ grocery:['A1–A2','Find things on the shelves for shoppers. Or play the Red Bull / Monster role-play.','Food, shopping, polite talk'],
+ park:['A2','Help kids and joggers: get the kite down, feed the ducks, find the ball and the dog.','Outdoor things, pets, small talk'],
+ coffee:['A2','Talk with Zoe, bring a napkin and a straw, clean a spill.','Ordering, café words'],
+ work:['B1','Help the boss and colleagues: find the report, fix a laptop, save the plant.','Office words, requests']};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAMES={zoo:'Zoo',farm:'Farm',grocery:'Grocery',park:'Park',coffee:'Coffee shop',work:'Work'};
+document.getElementById('rooms').innerHTML=G.ROOM_ORDER.map((r,i)=>{const R=G.ROOMS[r],Q=G.QUESTS[r],n=t=>Q.filter(q=>q.type===t).length;
+  const people=[...new Set(Q.map(q=>q.giver))].length;
+  const words=Object.values(G.ROOM_WORDS[r]).reduce((a,l)=>a+l.length,0);
+  const ex=G.ROOM_WORDS[r].easy.slice(0,4).map(s=>s.split('|')[0]).join(', ');
+  return `<article class="rcard"><img src="assets/places/${r}.jpg" width="1040" height="790" loading="lazy" alt="The ${esc(NAMES[r])} room"><div class="in"><h3><span class="pin">${i+1}</span>${esc(NAMES[r])} <span class="stars">${'★'.repeat(R.stars)}</span></h3><p>${esc(INFO[r][1])}</p><dl><dt>Level</dt><dd>${INFO[r][0]}</dd><dt>Topic</dt><dd>${esc(INFO[r][2])}</dd><dt>Words</dt><dd>${words} (${esc(ex)}…)</dd><dt>Quests</dt><dd>${Q.length}: ${[['help','help'],['find','find'],['pick','pick'],['talk','talk'],['role','role-play']].filter(([t])=>n(t)).map(([t,l])=>n(t)+' '+l).join(', ')}</dd><dt>People</dt><dd>${people} with quests</dd></dl></div></article>`}).join('');
+
+const sizes=[2,4,6,8,10];const maxL=10*9/2;
+document.getElementById('mesh').innerHTML=sizes.map(n=>{const all=n*(n-1)/2;return `<tr class="${n>6?'over':''}"><td class="n"><b>${n}</b></td><td class="n">${n-1}</td><td class="n">${all}</td><td><div class="bar" style="width:${Math.max(3,all/maxL*100)}%;${n>6?'opacity:.45':''}"></div></td></tr>`}).join('');
+
+const D=[
+ ['Where to host','Needs HTTPS so the mic works.',['Netlify','Vercel','GitHub Pages'],null],
+ ['Voice backend','Who helps phones find each other and carry voice.',['Free public PeerJS (test only)','Own PeerJS server','LiveKit (bigger rooms)'],0],
+ ['TURN server','So players on strict Wi-Fi or 4G can still connect. Now: only free Google STUN.',['metered.ca','Twilio','Own coturn'],null],
+ ['Room lock','All rooms are open for the test.',['All open','Open by topic stars','Open by medals'],0],
+ ['More rooms','Ideas for later rooms.',['Hospital','Train station','School','Restaurant'],null],
+ ['Safety in public rooms','Nothing yet.',['Names rules','Mute / kick','Report','Age check'],null]];
+document.getElementById('dec').innerHTML=D.map(d=>`<div class="card"><div><h3>${d[0]}</h3><p style="margin:0;color:var(--soft);font-size:15px">${d[1]}</p></div><div class="opts">${d[2].map((o,i)=>`<span class="${i===d[3]?'now':''}">${o}${i===d[3]?' (now)':''}</span>`).join('')}</div></div>`).join('');
+}</script>
+</body>
+</html>

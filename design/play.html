@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Town play and review</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+body.playpage{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.desk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,56px);max-width:1180px;width:100%;margin:0 auto;padding:0 max(3vw,16px)}
+.list{overflow-y:auto;padding:22px 6px 28px}
+.list h1{font-size:30px;margin:0 0 4px}
+.list>p{margin:0 0 16px;color:var(--soft)}
+.sets{display:flex;flex-wrap:wrap;gap:8px 20px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.sets>div,.keys{display:flex;flex-wrap:wrap;gap:8px}
+.grp{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;margin-bottom:14px}
+.grp h2{font-size:18px;margin:0;line-height:40px;color:var(--soft)}
+.list button{font:500 16px Fredoka,sans-serif;min-height:40px;padding:0 14px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+.list button:hover{background:var(--card)}
+.list button[aria-pressed=true]{background:var(--sun);color:light-dark(#2a1d1a,#fff6d6)}
+.stage{padding:16px 0;display:grid;place-items:center;min-height:0}
+.phone{position:relative}
+.phone iframe{width:390px;height:844px;border:9px solid #2b2222;box-sizing:content-box;border-radius:38px;display:block;background:#7fb356;transform-origin:0 0}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;padding:0}.list{padding:8px 12px;overflow:visible}.list h1,.list>p,.grp h2{display:none}.sets{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}.sets>div{flex-wrap:nowrap}#nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.grp{display:block;margin:0;flex:none}.keys{flex-wrap:nowrap}.list button{white-space:nowrap}.stage{padding:6px 0}nav.top a{padding:4px 9px;font-size:15px;min-height:36px}}
+</style>
+</head>
+<body class="playpage">
+<nav class="top"><span class="name">English Town · Game design</span><a href="index.html">Home</a><a href="user.html">Character</a><a href="room.html">Room</a><a href="quest.html">Quest</a><a class="play" href="play.html" aria-current="page">▶ PLAY GAME</a></nav>
+<main class="desk">
+  <section class="list" aria-label="Screens">
+    <h1>Play and review</h1>
+    <p>Play in the phone, or pick a screen. Your real progress does not change. <a href="../iso/">Open the real game</a></p>
+    <div class="sets"><div id="lv" role="group" aria-label="Level"><button data-l="easy" aria-pressed="true">Easy</button><button data-l="medium" aria-pressed="false">Medium</button><button data-l="hard" aria-pressed="false">Hard</button></div><div><button id="night" aria-pressed="false">Night</button></div></div>
+    <div id="nav"></div>
+  </section>
+  <section class="stage"><div class="phone"><iframe src="play-game.html" title="English Town game" allow="microphone; autoplay"></iframe></div></section>
+</main>
+<script>{
+const $=s=>document.querySelector(s),fr=$('iframe'),box=$('.phone'),st=$('.stage'),send=m=>fr.contentWindow.postMessage(m,'*');
+const on=(q,b)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',x===b));
+const fit=()=>{const c=getComputedStyle(st),h=st.clientHeight-parseFloat(c.paddingTop)*2,k=Math.max(.3,Math.min(1,h/862,(innerWidth-16)/408));fr.style.transform='scale('+k+')';box.style.width=408*k+'px';box.style.height=862*k+'px'};
+/* the game sends the list of its screens when it is ready */
+addEventListener('message',e=>{if(e.source!==fr.contentWindow||!e.data||!e.data.englishTown)return;const nav=$('#nav');if(nav.firstChild)return;nav.textContent='';for(const[g,l]of Object.entries(e.data.englishTown)){const d=document.createElement('div');d.className='grp';const h=document.createElement('h2');h.textContent=g;const k=document.createElement('div');k.className='keys';for(const[id,n]of l){const b=document.createElement('button');b.textContent=n;b.dataset.go=id;b.setAttribute('aria-pressed','false');b.onclick=()=>{on('[data-go]',b);send({go:id})};k.append(b)}d.append(h,k);nav.append(d)}
+  const want=nav.querySelector('[data-go="'+CSS.escape(location.hash.slice(1)||'first')+'"]')||nav.querySelector('button');want.click();fit()});
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{on('[data-l]',b);send({level:b.dataset.l})});
+$('#night').onclick=e=>{const v=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',v);send({night:v})};
+fr.addEventListener('load',()=>send({hello:1}));send({hello:1});
+addEventListener('resize',fit);fit();
+}</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Town character design</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--bg);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:18px;box-shadow:6px 6px 0 color-mix(in srgb,var(--ink) 35%,transparent)}
+.trio figure{margin:0;text-align:center;font-family:Fredoka,sans-serif;font-size:16px}
+.trio img{height:170px;max-width:100%;object-fit:contain;display:block;margin:0 auto 6px}
+.place{margin:0 0 26px}
+.place:last-child{margin-bottom:0}
+.place h3{font-size:22px;margin-bottom:10px}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:14px}
+.who{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.who .pic{background:light-dark(#e4f1d8,#26361d);display:grid;place-items:end center;height:150px;padding:12px 0 8px}
+.who img{height:126px;max-width:92%;object-fit:contain;display:block}
+.who .txt{padding:12px 14px 14px}
+.who b{font-family:Fredoka,sans-serif;font-weight:600;font-size:20px;line-height:1.15;display:block}
+.who small{color:var(--soft);font-size:14.5px;display:block;margin-bottom:6px}
+.who ul{margin:0;padding-left:18px;font-size:15px;line-height:1.45}
+.who p{margin:0;font-size:15px;line-height:1.45}
+.beast{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
+.beast .pic{height:118px}.beast img{height:92px}
+.share{display:grid;gap:10px}
+.share div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.share img{height:72px;max-width:64px;object-fit:contain;margin:auto}
+.share b{display:block}
+.ph{margin:0;width:max-content}.ph figcaption{text-align:center;margin-top:12px}
+.phone{--k:.86;width:calc(390px*var(--k));height:calc(760px*var(--k));border:8px solid #2b2222;border-radius:36px;overflow:hidden;position:relative;color:#3b2a2a;box-sizing:content-box}
+.in{width:390px;height:760px;transform:scale(var(--k));transform-origin:0 0;position:relative;overflow:hidden;background:url(assets/pick/town.jpg) 0 0/390px 760px}
+.me{position:absolute;left:195px;top:389px;height:128px;transform:translate(-50%,-100%)}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:20px 20px 24px;background:#fffaf0;border-top:3px solid #3b2a2a;border-radius:26px 26px 0 0;transition:transform .3s ease-out,visibility .3s}
+.sheet h3{font-size:26px;margin:0 0 14px;text-align:center}
+.picked .sheet{transform:translateY(100%);visibility:hidden}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.faces button{height:92px;border:2.5px solid #e2cfaa;border-radius:18px;background:#fff;padding:0;overflow:hidden;cursor:pointer;display:grid;justify-items:center;align-items:start}
+.faces img{height:140px;max-width:none;margin-top:6px}
+.faces button[aria-pressed=true]{border-color:#3b2a2a;background:#ffeab5;box-shadow:0 3px 0 #3b2a2a}
+.goo{margin-top:20px;width:100%;min-height:56px;border:2.5px solid #3b2a2a;border-radius:16px;background:#c63d33;color:#fff;font:600 20px Fredoka,sans-serif;box-shadow:0 4px 0 #3b2a2a;cursor:pointer}
+.again{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:600 16px Fredoka,sans-serif;cursor:pointer}
+.hop{animation:hop .35s ease-out}@keyframes hop{40%{transform:translate(-50%,-108%)}}
+@media(prefers-reduced-motion:reduce){.hop{animation:none}.sheet{transition:none}}
+.moves{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.moves button{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:600 17px Fredoka,sans-serif;cursor:pointer}
+.moves button[aria-pressed=true]{background:#ffd257;border-color:#3b2a2a;color:#3b2a2a}
+#stage{display:block;width:100%;border-radius:12px;background:#dcefc8}
+.emos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.emos div{border:2px solid var(--ink);border-radius:6px;padding:10px;text-align:center;font-family:Fredoka,sans-serif;font-size:17px}
+.emos span{display:block;font-size:32px;line-height:1.2}
+.fun{background:light-dark(#e2f6d8,#1d3318)}.angry{background:light-dark(#fde4de,#3a1d1a)}
+@media(max-width:600px){.trio img{height:120px}.cast{grid-template-columns:repeat(2,minmax(0,1fr))}.who .txt{padding:10px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="user">
+<nav class="top"><span class="name">English Town · Game design</span><a href="index.html">Home</a><a href="user.html" aria-current="page">Character</a><a href="room.html">Room</a><a href="quest.html">Quest</a><a class="play" href="play.html">▶ PLAY GAME</a></nav>
+
+<header class="hero band"><div class="wrap">
+  <div>
+    <h1>Characters: who lives in town</h1>
+    <p class="lead">You are the girl in the red dress. Grandma gives you a quiz. In the 6 rooms, <b>15 people</b> need your help in English.</p>
+  </div>
+  <div class="trio"><figure><img src="assets/characters/char-girl-front.png" alt="The girl from the front">Front</figure><figure><img src="assets/characters/char-girl-left.png" alt="The girl from the left side">Side</figure><figure><img src="assets/characters/char-girl-back.png" alt="The girl from the back">Back</figure></div>
+</div></header>
+
+<section class="sec band" id="pick"><div class="wrap">
+  <div class="side"><h2>Pick your character</h2><p><span class="tag todo">Idea</span> Not in the game yet.</p><p>The first screen, before the English test. The town is already there. Tap a face, and that person stands in the town.</p><p>"That's me!" closes the panel. You can change your character later in the Menu.</p></div>
+  <figure class="ph"><div class="phone"><div class="in" id="pickme"><img class="me" id="me" alt="Your character in the town"><div class="sheet"><h3>Who are you?</h3><div class="faces" id="faces" role="group" aria-label="Character"></div><button class="goo" id="itsme">That's me!</button></div></div></div><figcaption><button class="again" id="again">Show the panel again</button></figcaption></figure>
+</div></section>
+
+<section class="sec band" id="move"><div class="wrap">
+  <div class="side"><h2>Animation</h2><p><span class="tag todo">Idea</span> Not in the game yet.</p><p>Frame by frame: each step is its own picture.</p><p id="when"></p></div>
+  <div><div class="moves" id="moves" role="group" aria-label="Move"></div><div class="moves" id="views" role="group" aria-label="Direction"></div><canvas id="stage" role="img" aria-label="The four characters, moving"></canvas></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>People</h2><p>The list under each person shows their quests. Each quest gives +5 coins.</p><p>The words here are from Medium. Easy also shows a picture. Hard gives only a clue.</p></div>
+  <div><div class="place"><h3>Town</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-girl-front.png" alt="The girl" loading="lazy"></div><div class="txt"><b>The girl</b><small>You, the player</small><p>Red dress, red bow. She has a yellow ring under her feet.</p></div></article><article class="who"><div class="pic"><img src="assets/characters/char-grandma-front.png" alt="Grandma" loading="lazy"></div><div class="txt"><b>Grandma</b><small>Word quiz</small><p>Right answer: +1 coin. Wrong answer: bonk, −1 coin.</p></div></article><article class="who"><div class="pic"><img src="assets/characters/char-boy-left.png" alt="The boy" loading="lazy"></div><div class="txt"><b>The boy</b><small>Walks on the street</small><p>He walks up and down by the shops. You cannot talk to him.</p></div></article></div></div><div class="place"><h3>Zoo</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-farmer-front.png" alt="Sam" loading="lazy"></div><div class="txt"><b>Sam</b><small>Zookeeper</small><ul><li>Help the giraffe</li><li>Feed the monkey</li><li>Give the elephant a drink</li><li>Feed the penguin</li><li>Find the bucket</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-girlb.png" alt="Lily" loading="lazy"></div><div class="txt"><b>Lily</b><small>Visitor</small><ul><li>Short talk</li><li>Find the broom</li></ul></div></article></div></div><div class="place"><h3>Farm</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-farmer-front.png" alt="Joe" loading="lazy"></div><div class="txt"><b>Joe</b><small>Farmer</small><ul><li>Short talk</li><li>Water the tomatoes</li><li>Pick apples</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-girly.png" alt="Mia" loading="lazy"></div><div class="txt"><b>Mia</b><small>Farm girl</small><ul><li>Plant the carrot seeds</li><li>Find the shovel</li><li>Find the basket</li></ul></div></article></div></div><div class="place"><h3>Grocery</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-shopkeeper-front.png" alt="Mr. Lee" loading="lazy"></div><div class="txt"><b>Mr. Lee</b><small>Manager</small><ul><li>Role-play: you are the staff or the customer</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-girlg.png" alt="Anna" loading="lazy"></div><div class="txt"><b>Anna</b><small>Shopper</small><ul><li>Find the water</li><li>Find the bread</li><li>Find the milk</li><li>Find the cheese</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-grandma-front.png" alt="Rosa" loading="lazy"></div><div class="txt"><b>Rosa</b><small>Shopper</small><ul><li>Pick up the oranges</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-office-front.png" alt="Customer" loading="lazy"></div><div class="txt"><b>Customer</b><small>Only in the role-play</small><ul><li>Wants a Monster. Sell a Red Bull</li></ul></div></article></div></div><div class="place"><h3>Park</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-kid-front.png" alt="Tom" loading="lazy"></div><div class="txt"><b>Tom</b><small>Kid</small><ul><li>Get the kite down</li><li>Find the ball</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-boy-front.png" alt="Ben" loading="lazy"></div><div class="txt"><b>Ben</b><small>Jogger</small><ul><li>Short talk</li><li>Find Ben's dog</li><li>Feed the ducks</li></ul></div></article></div></div><div class="place"><h3>Coffee shop</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-barista-front.png" alt="Zoe" loading="lazy"></div><div class="txt"><b>Zoe</b><small>Barista</small><ul><li>Short talk</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-boy-front.png" alt="Max" loading="lazy"></div><div class="txt"><b>Max</b><small>Customer</small><ul><li>Find a napkin</li><li>Find a straw</li><li>Find a spoon</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-girlb.png" alt="Kim" loading="lazy"></div><div class="txt"><b>Kim</b><small>Customer</small><ul><li>Clean the spilled coffee</li></ul></div></article></div></div><div class="place"><h3>Work</h3><div class="cast"><article class="who"><div class="pic"><img src="assets/characters/char-girln.png" alt="Ms. Park" loading="lazy"></div><div class="txt"><b>Ms. Park</b><small>Boss</small><ul><li>Find the report</li><li>Find the stapler</li><li>Find the office key</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-office-front.png" alt="Dan" loading="lazy"></div><div class="txt"><b>Dan</b><small>Colleague</small><ul><li>Help with the laptop</li></ul></div></article><article class="who"><div class="pic"><img src="assets/characters/char-boy-front.png" alt="Leo" loading="lazy"></div><div class="txt"><b>Leo</b><small>New staff</small><ul><li>Short talk</li><li>Help the dry plant</li></ul></div></article></div></div></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>Animals</h2><p>The giraffe, monkey, cow, chicken and duck also stand at the room gates in town.</p></div>
+  <div class="cast beast"><article class="who"><div class="pic"><img src="assets/characters/farm-cat.png" alt="Cat" loading="lazy"></div><div class="txt"><b>Cat</b><small>Town bench, Coffee shop</small><p>Only to look at</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-giraffe.png" alt="Giraffe" loading="lazy"></div><div class="txt"><b>Giraffe</b><small>Zoo</small><p>Sam: help it</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-monkey.png" alt="Monkey" loading="lazy"></div><div class="txt"><b>Monkey</b><small>Zoo</small><p>Sam: feed it</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-elephant.png" alt="Elephant" loading="lazy"></div><div class="txt"><b>Elephant</b><small>Zoo</small><p>Sam: give it a drink</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-penguin.png" alt="Penguins (2)" loading="lazy"></div><div class="txt"><b>Penguins (2)</b><small>Zoo</small><p>Sam: feed one</p></div></article><article class="who"><div class="pic"><img src="assets/characters/farm-cow.png" alt="Cow" loading="lazy"></div><div class="txt"><b>Cow</b><small>Farm</small><p>Only to look at</p></div></article><article class="who"><div class="pic"><img src="assets/characters/farm-pig.png" alt="Pig" loading="lazy"></div><div class="txt"><b>Pig</b><small>Farm</small><p>Only to look at</p></div></article><article class="who"><div class="pic"><img src="assets/characters/farm-sheep.png" alt="Sheep" loading="lazy"></div><div class="txt"><b>Sheep</b><small>Farm</small><p>Only to look at</p></div></article><article class="who"><div class="pic"><img src="assets/characters/farm-chicken.png" alt="Chicken" loading="lazy"></div><div class="txt"><b>Chicken</b><small>Farm</small><p>Walks around</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-duck.png" alt="Ducks (2)" loading="lazy"></div><div class="txt"><b>Ducks (2)</b><small>Park</small><p>Ben: feed them</p></div></article><article class="who"><div class="pic"><img src="assets/characters/farm-dog.png" alt="Dog" loading="lazy"></div><div class="txt"><b>Dog</b><small>Park</small><p>Ben lost him: find him</p></div></article><article class="who"><div class="pic"><img src="assets/characters/white-bird.png" alt="White bird" loading="lazy"></div><div class="txt"><b>White bird</b><small>Town pond</small><p>Drawn by code, no picture file</p></div></article><article class="who"><div class="pic"><img src="assets/characters/zoo-lion.png" alt="Lion" loading="lazy"></div><div class="txt"><b>Lion</b><small>Not in the game yet</small><p>The picture is ready</p></div></article></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>Same picture, many people</h2><p>Only Zoe, Mr. Lee and Tom have a picture of their own. The others share one.</p></div>
+  <div class="share"><div><img src="assets/characters/char-boy-front.png" alt=""><p style="margin:0"><b>Ben, Max, Leo</b>The boy on the street wears the same clothes.</p></div><div><img src="assets/characters/char-girl-front.png" alt=""><p style="margin:0"><b>The girl, Lily, Kim, Anna, Mia, Ms. Park</b>One picture. The code changes the dress colour. Lily and Kim are both blue.</p></div><div><img src="assets/characters/char-farmer-front.png" alt=""><p style="margin:0"><b>Sam, Joe</b>Exactly the same.</p></div><div><img src="assets/characters/char-grandma-front.png" alt=""><p style="margin:0"><b>Grandma, Rosa</b>Exactly the same. Easy to mix up.</p></div><div><img src="assets/characters/char-office-front.png" alt=""><p style="margin:0"><b>Dan, Customer</b>Exactly the same.</p></div></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>The girl's emotes</h2><p>Open them in the Menu. The emoji shows over her head for about 2 seconds. After a quest, a fun one plays by itself.</p></div>
+  <div class="emos"><div class="fun"><span aria-hidden="true">😂</span>Laugh</div><div class="fun"><span aria-hidden="true">🙌</span>Jump</div><div class="fun"><span aria-hidden="true">💃</span>Dance</div><div class="angry"><span aria-hidden="true">😠</span>Stomp</div><div class="angry"><span aria-hidden="true">😤</span>Steam</div><div class="angry"><span aria-hidden="true">🙅</span>Hmph</div></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>What the game saves</h2><p>Saved in this browser only, no login. Key: <code>englishTownIso.v1</code>. The English test has its own key: <code>englishTownIso.test</code>.</p><p>Coins: quest +5, new word +2, test lesson +5 (first time), Grandma +1 or −1. There is nothing to buy yet.</p></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Field</th><th>What it means</th><th>Start</th></tr></thead><tbody><tr><td><code>coins</code></td><td>Money, top of the screen</td><td>30</td></tr><tr><td><code>learned</code></td><td>Words you passed</td><td>empty</td></tr><tr><td><code>tier</code></td><td>Level in each room: Easy, Medium or Hard</td><td>Easy</td></tr><tr><td><code>seen</code></td><td>Rooms where you learned words</td><td>empty</td></tr><tr><td><code>qdone</code></td><td>Quests you finished</td><td>empty</td></tr><tr><td><code>music, sound</code></td><td>On or off</td><td>on</td></tr><tr><td><code>night</code></td><td>Evening look</td><td>off</td></tr><tr><td><code>voice</code></td><td>The English voice you picked</td><td>first good voice</td></tr><tr><td><code>name, spkCode</code></td><td>Your name and room code in the Speaking room</td><td>empty, town</td></tr></tbody></table></div>
+</div></section>
+
+<section class="sec band"><div class="wrap">
+  <div class="side"><h2>Questions to decide</h2></div>
+  <div class="grid2">
+    <div class="q"><b>Rosa</b>She looks the same as Grandma. Give her a new picture?</div>
+    <div class="q"><b>Lily and Kim</b>Both wear blue. Change one dress colour?</div>
+    <div class="q"><b>The girl's name</b>She has no name in the game. Give her one?</div>
+    <div class="q"><b>Lion</b>Put it in the Zoo, or remove the picture?</div>
+    <div class="q"><b>Coins</b>What can the player buy? New clothes for the girl?</div>
+  </div>
+</div></section>
+
+<footer>Made from the current game (English-Town-Iso/src) on 22 Dec 2026. Pictures: assets/characters.</footer>
+<script>{
+const P={girl:'Girl',boy:'Boy',woman:'Woman',man:'Man'},$=i=>document.getElementById(i),me=$('me'),src=p=>`assets/pick/${p}.png`;
+$('faces').innerHTML=Object.keys(P).map(p=>`<button data-p="${p}" aria-label="${P[p]}"><img src="${src(p)}" alt=""></button>`).join('');
+const pick=p=>{me.src=src(p);me.classList.remove('hop');void me.offsetWidth;me.classList.add('hop');document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pick(b.dataset.p));
+$('itsme').onclick=()=>$('pickme').classList.add('picked');$('again').onclick=()=>$('pickme').classList.remove('picked');pick('girl');
+}</script>
+<script src="assets/frames/frames.js"></script>
+<script src="assets/frames/play.js"></script>
+<script>{
+const M={idle:['Idle','Standing still: small breaths and a blink.'],walk:['Walk','Tap a place that is near.'],run:['Run','Tap a place that is far.'],happy:['Happy','A right answer, or a quest is done.'],pickup:['Pick up','Take a thing for a quest.']},V={front:'Front',left:'Left',right:'Right',back:'Back'},$=i=>document.getElementById(i),cv=$('stage'),c=cv.getContext('2d');let m='idle',v='front',t0=performance.now(),on=true;
+const row=(id,o,set)=>{$(id).innerHTML=Object.keys(o).map(k=>`<button data-k="${k}">${Array.isArray(o[k])?o[k][0]:o[k]}</button>`).join('');[...$(id).children].forEach(b=>b.onclick=()=>{set(b.dataset.k);t0=performance.now();show()})},show=()=>{[...$('moves').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===m));const ok=m==='happy'?['front']:m==='pickup'?['left','right']:Object.keys(V);if(!ok.includes(v))v=ok[0];[...$('views').children].forEach(b=>{b.hidden=!ok.includes(b.dataset.k);b.setAttribute('aria-pressed',b.dataset.k===v)});$('when').textContent=M[m][1]};
+row('moves',M,k=>m=k);row('views',V,k=>v=k);show();
+const draw=()=>{if(on){const w=cv.clientWidth,n=w<560?2:4,h=w<560?180:Math.min(215,w/3.4),rh=h*1.42,r=Math.min(3,devicePixelRatio||1),H=rh*(4/n)+14;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r);cv.style.height=H+'px'}c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,H);const t=(performance.now()-t0)/1000;Object.keys(FRAMES).forEach((p,i)=>drawChar(c,p,v,m,t+(m==='idle'?i*.7:0),w/n*(i%n+.5),rh*((i/n|0)+1)-6,h))}requestAnimationFrame(draw)};
+new IntersectionObserver(e=>on=e[0].isIntersecting).observe(cv);draw();
+}</script>
+</body>
+</html>
